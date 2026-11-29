@@ -198,14 +198,21 @@ async function trackMarket(scans) {
 // less than 2 hours later cannot have expired, so it was bought (or cancelled by its seller).
 // A commodity listing whose quantity dropped was partly bought. Listings with less time left are
 // ignored, so this undercounts real sales rather than counting expiries as sales.
-function diffSnapshots(prev, cur) {
+function diffSnapshots(prev, cur, relists = false) {
   if (!prev?.lm || !cur?.lm) return null;
   const gapH = (Date.parse(cur.lm) - Date.parse(prev.lm)) / 3.6e6;
   if (!(gapH > 0 && gapH <= 2)) return { gapH, sold: null };
+  // fork: relist detection (gear only): new listings per item, and each item's cheapest price before
+  const fresh = {}, cheapest = {};
+  if (relists) {
+    for (const [aid, [item]] of Object.entries(cur.list)) if (!prev.list[aid]) fresh[item] = (fresh[item] || 0) + 1;
+    for (const [item, , unit] of Object.values(prev.list)) if (!(cheapest[item] <= unit)) cheapest[item] = unit;
+  }
   const sold = {};
   for (const [aid, [item, qty, unit, tl]] of Object.entries(prev.list)) {
     if (tl < TL.LONG) continue;
     const now = cur.list[aid];
+    if (relists && !now && fresh[item] > 0 && unit > cheapest[item] * 1.05) { fresh[item]--; continue; }
     const gone = now ? Math.max(0, qty - now[1]) : qty;
     if (!gone) continue;
     const e = (sold[item] ||= [0, 0]);
@@ -219,13 +226,23 @@ async function trackSales(factions) {
   const sales = existsSync(SALES) ? JSON.parse(await readFile(SALES, "utf8")) : {};
   sales.note = "Estimated units sold per item: listings that disappeared between hourly snapshots before they could expire (includes listings cancelled by their sellers). items: {id: [[hour, units, totalCopper]]}; hours = snapshot time covered.";
   sales.factions ||= {};
+  const RELIST_FIX = "2026-11-29T19";
+  try {
+    const c = JSON.parse(await readFile(new URL("../data/de-items.json", import.meta.url), "utf8"));
+    const gear = new Set([...Object.keys(c.items || {}), ...(c.skip || []).map(String)]);
+    for (const f of Object.values(sales.factions)) for (const [item, h] of Object.entries(f.items || {})) {
+      if (!gear.has(item)) continue;
+      const kept = h.filter(([hr]) => hr >= RELIST_FIX);
+      if (kept.length) f.items[item] = kept; else delete f.items[item];
+    }
+  } catch { /* no gear list: keep the history */ }
   const cutoff = Date.now() - SALES_DAYS * 864e5;
   const newState = {};
   for (const [faction, d] of Object.entries(factions)) {
     newState[faction] = d.snap;
     const f = (sales.factions[faction] ||= { since: new Date().toISOString(), intervals: [], items: {} });
     for (const kind of ["commodities", "auctions"]) {
-      const res = diffSnapshots(prevState[faction]?.[kind], d.snap[kind]);
+      const res = diffSnapshots(prevState[faction]?.[kind], d.snap[kind], kind === "auctions");
       if (!res) { console.log(`${faction} ${kind}: no previous snapshot, baseline saved`); continue; }
       if (!res.sold) { console.log(`${faction} ${kind}: gap ${res.gapH.toFixed(2)} h, not counted`); continue; }
       if (kind === "commodities") f.intervals.push([d.snap[kind].lm, +res.gapH.toFixed(3)]);

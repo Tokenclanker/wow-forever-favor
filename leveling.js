@@ -209,6 +209,9 @@ function toolUsable(id, profName, skill) {
 // 5% cut. Until there are MIN_HOURS of sales history it falls back to the listing-based guess:
 // at most a quarter of the units currently listed, at the cheapest listing.
 const AH_CUT = 0.95, SHARE = 0.5, MIN_HOURS = 6, ABSORB = 0.25;
+// fork: an item needs at least MIN_ITEM_SALES units sold, seen in MIN_ITEM_HOURS separate hours, before the
+// plan counts on selling it on the AH; thinner markets are planned as vendored.
+const MIN_ITEM_SALES = 5, MIN_ITEM_HOURS = 3;
 // Prices move while you level and sell: a falling price is projected to the middle of your selling time
 // (plus half a day to craft), and your share of sales shrinks when more than CROWD_DAYS of supply is listed.
 const CROWD_DAYS = 2;
@@ -234,9 +237,9 @@ function saleModel(book0, quick = false) {
   const stats = new Map();
   const stat = id => {
     if (stats.has(id)) return stats.get(id);
-    let units = 0, value = 0;
-    for (const f of info.fs) for (const [, n, v] of f.items[id] || []) { units += n; value += v; }
-    const s = { perDay: info.hours ? units / info.hours * 24 : 0, avg: units ? value / units : null };
+    let units = 0, value = 0, hrs = 0;
+    for (const f of info.fs) for (const [, n, v] of f.items[id] || []) { units += n; value += v; hrs++; }
+    const s = { perDay: info.hours ? units / info.hours * 24 : 0, avg: units ? value / units : null, units, seen: hrs };
     stats.set(id, s); return s;
   };
   const trends = new Map();
@@ -253,6 +256,7 @@ function saleModel(book0, quick = false) {
   // units a day you can expect to sell (your share of what the AH takes); null before MIN_HOURS of history
   const rate = id => {
     if (!info.ok) return null;
+    const s0 = stat(id); if (s0.units < MIN_ITEM_SALES || s0.seen < MIN_ITEM_HOURS) return 0;
     const d = stat(id).perDay, sd = supplyDays(id);
     if (quick) return d < QUICK_MIN_SALES || sd > QUICK_MAX_SUPPLY ? 0 : d * (sd > QUICK_CROWD ? QUICK_SHARE * QUICK_CROWD / sd : QUICK_SHARE);
     return d * (sd > CROWD_DAYS ? SHARE * CROWD_DAYS / sd : SHARE); // crowded market: you get less of it

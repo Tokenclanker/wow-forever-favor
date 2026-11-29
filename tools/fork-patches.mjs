@@ -1,0 +1,109 @@
+// Fork-only fixes to the original author's code, applied as exact text replacements so the daily upstream
+// sync (tools/sync-upstream.sh) can re-apply them after taking an updated file. Idempotent: a patch whose
+// marker is already in the file is skipped. If a patch's anchor text is gone (the author rewrote that code),
+// this exits with an error so the sync stops and the fix can be redone by hand instead of silently vanishing.
+import { readFileSync, writeFileSync } from "node:fs";
+
+const PATCHES = [
+  {
+    // 1. Cancel-and-relist isn't a sale. For gear (non-commodity auctions) buyers take the cheapest listing;
+    //    a listing priced above the cheapest that vanishes while a new listing of the same item appears in
+    //    the same snapshot was cancelled and relisted to undercut, so it isn't counted.
+    file: "scripts/fetch-prices.mjs",
+    marker: "fork: relist",
+    find: `function diffSnapshots(prev, cur) {
+  if (!prev?.lm || !cur?.lm) return null;
+  const gapH = (Date.parse(cur.lm) - Date.parse(prev.lm)) / 3.6e6;
+  if (!(gapH > 0 && gapH <= 2)) return { gapH, sold: null };
+  const sold = {};
+  for (const [aid, [item, qty, unit, tl]] of Object.entries(prev.list)) {
+    if (tl < TL.LONG) continue;
+    const now = cur.list[aid];`,
+    replace: `function diffSnapshots(prev, cur, relists = false) {
+  if (!prev?.lm || !cur?.lm) return null;
+  const gapH = (Date.parse(cur.lm) - Date.parse(prev.lm)) / 3.6e6;
+  if (!(gapH > 0 && gapH <= 2)) return { gapH, sold: null };
+  // fork: relist detection (gear only): new listings per item, and each item's cheapest price before
+  const fresh = {}, cheapest = {};
+  if (relists) {
+    for (const [aid, [item]] of Object.entries(cur.list)) if (!prev.list[aid]) fresh[item] = (fresh[item] || 0) + 1;
+    for (const [item, , unit] of Object.values(prev.list)) if (!(cheapest[item] <= unit)) cheapest[item] = unit;
+  }
+  const sold = {};
+  for (const [aid, [item, qty, unit, tl]] of Object.entries(prev.list)) {
+    if (tl < TL.LONG) continue;
+    const now = cur.list[aid];
+    if (relists && !now && fresh[item] > 0 && unit > cheapest[item] * 1.05) { fresh[item]--; continue; }`,
+  },
+  {
+    file: "scripts/fetch-prices.mjs",
+    marker: "diffSnapshots(prevState[faction]?.[kind], d.snap[kind], kind === \"auctions\")",
+    find: `diffSnapshots(prevState[faction]?.[kind], d.snap[kind]);`,
+    replace: `diffSnapshots(prevState[faction]?.[kind], d.snap[kind], kind === "auctions");`,
+  },
+  {
+    // 1b. Gear sales recorded before the relist fix include cancel-and-relist churn: the job drops them from
+    //     data/sales.json (items the disenchant scan has seen as non-commodity auctions, before RELIST_FIX).
+    //     Once those entries age out of the 7-day window this does nothing.
+    file: "scripts/fetch-prices.mjs",
+    marker: "RELIST_FIX",
+    find: `  sales.factions ||= {};
+  const cutoff = Date.now() - SALES_DAYS * 864e5;`,
+    replace: `  sales.factions ||= {};
+  const RELIST_FIX = "2026-11-29T19";
+  try {
+    const c = JSON.parse(await readFile(new URL("../data/de-items.json", import.meta.url), "utf8"));
+    const gear = new Set([...Object.keys(c.items || {}), ...(c.skip || []).map(String)]);
+    for (const f of Object.values(sales.factions)) for (const [item, h] of Object.entries(f.items || {})) {
+      if (!gear.has(item)) continue;
+      const kept = h.filter(([hr]) => hr >= RELIST_FIX);
+      if (kept.length) f.items[item] = kept; else delete f.items[item];
+    }
+  } catch { /* no gear list: keep the history */ }
+  const cutoff = Date.now() - SALES_DAYS * 864e5;`,
+  },
+  {
+    // 2. Minimum sales history per item: no AH sales are planned for an item until at least MIN_ITEM_SALES
+    //    units have sold, seen in at least MIN_ITEM_HOURS separate hours. Thinner markets are vendored.
+    file: "leveling.js",
+    marker: "MIN_ITEM_SALES",
+    find: `const AH_CUT = 0.95, SHARE = 0.5, MIN_HOURS = 6, ABSORB = 0.25;`,
+    replace: `const AH_CUT = 0.95, SHARE = 0.5, MIN_HOURS = 6, ABSORB = 0.25;
+// fork: an item needs at least MIN_ITEM_SALES units sold, seen in MIN_ITEM_HOURS separate hours, before the
+// plan counts on selling it on the AH; thinner markets are planned as vendored.
+const MIN_ITEM_SALES = 5, MIN_ITEM_HOURS = 3;`,
+  },
+  {
+    file: "leveling.js",
+    marker: "seen: hrs",
+    find: `    let units = 0, value = 0;
+    for (const f of info.fs) for (const [, n, v] of f.items[id] || []) { units += n; value += v; }
+    const s = { perDay: info.hours ? units / info.hours * 24 : 0, avg: units ? value / units : null };`,
+    replace: `    let units = 0, value = 0, hrs = 0;
+    for (const f of info.fs) for (const [, n, v] of f.items[id] || []) { units += n; value += v; hrs++; }
+    const s = { perDay: info.hours ? units / info.hours * 24 : 0, avg: units ? value / units : null, units, seen: hrs };`,
+  },
+  {
+    file: "leveling.js",
+    marker: "s0.units < MIN_ITEM_SALES",
+    find: `    if (!info.ok) return null;
+    const d = stat(id).perDay, sd = supplyDays(id);`,
+    replace: `    if (!info.ok) return null;
+    const s0 = stat(id); if (s0.units < MIN_ITEM_SALES || s0.seen < MIN_ITEM_HOURS) return 0;
+    const d = stat(id).perDay, sd = supplyDays(id);`,
+  },
+];
+
+let applied = 0, failed = 0;
+const files = {};
+for (const p of PATCHES) {
+  const text = (files[p.file] ??= readFileSync(p.file, "utf8"));
+  if (text.includes(p.marker)) continue;
+  const n = text.split(p.find).length - 1;
+  if (n !== 1) { console.error(`::error::fork patch for ${p.file} (${p.marker}): anchor found ${n} times; redo this fix by hand`); failed++; continue; }
+  files[p.file] = text.replace(p.find, p.replace);
+  applied++;
+}
+for (const [f, t] of Object.entries(files)) if (t !== readFileSync(f, "utf8")) writeFileSync(f, t);
+console.log(`fork patches: ${applied} applied, ${PATCHES.length - applied - failed} already in place, ${failed} failed`);
+if (failed) process.exit(1);
