@@ -238,8 +238,13 @@ function saleModel(book0, quick = false) {
   const stat = id => {
     if (stats.has(id)) return stats.get(id);
     let units = 0, value = 0, hrs = 0;
-    for (const f of info.fs) for (const [, n, v] of f.items[id] || []) { units += n; value += v; hrs++; }
-    const s = { perDay: info.hours ? units / info.hours * 24 : 0, avg: units ? value / units : null, units, seen: hrs };
+    const pts = [], RECENT_H = 48, since = new Date(Date.now() - RECENT_H * 3.6e6).toISOString().slice(0, 13);
+    for (const f of info.fs) for (const [h, n, v] of f.items[id] || []) { units += n; value += v; hrs++; pts.push([h, v / n, n]); }
+    const recent = pts.filter(p => p[0] >= since), use = recent.reduce((a, p) => a + p[2], 0) >= 3 ? recent : pts;
+    use.sort((a, b) => a[1] - b[1]);
+    let half = use.reduce((a, p) => a + p[2], 0) / 2, med = null;
+    for (const p of use) { half -= p[2]; if (half <= 0) { med = p[1]; break; } }
+    const s = { perDay: info.hours ? units / info.hours * 24 : 0, avg: med, units, seen: hrs };
     stats.set(id, s); return s;
   };
   const trends = new Map();
