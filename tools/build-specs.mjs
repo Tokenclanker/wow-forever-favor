@@ -58,7 +58,7 @@ function table(sql, t) {
   return out;
 }
 
-const [sla, sparse, effects, dbBuf] = await Promise.all([wago("SkillLineAbility"), wago("ItemSparse"), wago("SpellEffect"),
+const [sla, sparse, effects, names, dbBuf] = await Promise.all([wago("SkillLineAbility"), wago("ItemSparse"), wago("SpellEffect"), wago("SpellName"),
   fetch(DB).then(r => { if (!r.ok) throw new Error(`classic-db: ${r.status}`); return r.arrayBuffer(); })]);
 const sql = gunzipSync(Buffer.from(dbBuf)).toString("utf8");
 const creatures = table(sql, "creature_template"), trainer = table(sql, "npc_trainer"), tpl = table(sql, "npc_trainer_template");
@@ -91,9 +91,14 @@ const itemSpec = new Map(sparse.filter(r => SPECS[r[reqCol]]).map(r => [+r.ID, +
 const spellOf = new Map(sla.map(r => [+r.ID, +r.Spell]));
 
 const rec = JSON.parse(readFileSync("data/recipes.json", "utf8"));
+// Teach spells the client has no Learn effect for: match the spell's name to a recipe of that profession.
+const nameOf = new Map(names.map(n => [+n.ID, n.Name_lang]));
+const byName = new Map();
+for (const [spell, spec] of trainerSpec) { const n = nameOf.get(spell); if (n) byName.set(SPECS[spec].prof + "|" + n.toLowerCase(), spec); }
+console.log("trainer spells by name:", [...trainerSpec.keys()].map(s => `${s}=${nameOf.get(s) ?? "?"}`).join(", "));
 const recipes = {}, count = {};
 for (const p of rec.professions) for (const r of p.recipes) {
-  const spec = r.recipeItems?.map(i => itemSpec.get(i)).find(Boolean) ?? trainerSpec.get(spellOf.get(r.id));
+  const spec = r.recipeItems?.map(i => itemSpec.get(i)).find(Boolean) ?? trainerSpec.get(spellOf.get(r.id)) ?? byName.get(p.name + "|" + r.name.toLowerCase());
   if (!spec || SPECS[spec].prof !== p.name) continue;
   recipes[r.id] = spec;
   count[SPECS[spec].name] = (count[SPECS[spec].name] || 0) + 1;
