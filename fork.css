@@ -18,3 +18,9 @@ a.ah-hist:focus-visible { color: var(--accent); }
 .q-E, .q-E a { color: var(--q-e); }
 table.de tr.detail td { color: var(--muted); font-size: var(--fs-sm, 0.9em); }
 .chk-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+
+/* "My specializations" picker (fork.js) */
+.spec-row { display: flex; flex-wrap: wrap; gap: var(--sp-2, 8px) var(--sp-4, 16px); }
+.spec-pick { display: grid; gap: 4px; font-size: var(--fs-sm, 13px); }
+.spec-pick > span { color: var(--muted); }
+.spec-ctl .hint { margin: 0; }

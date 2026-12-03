@@ -110,6 +110,40 @@ const MIN_ITEM_SALES = 5, MIN_ITEM_HOURS = 3;`,
     const s0 = stat(id); if (s0.units < MIN_ITEM_SALES || s0.seen < MIN_ITEM_HOURS) return 0;
     const d = stat(id).perDay, sd = supplyDays(id);`,
   },
+  {
+    // 4. Specializations: a recipe that needs Tribal / Dragonscale / Gnomish / ... (recipe.spec, from data/specs.json
+    //    via tools/apply-specs.mjs) is only usable with that specialization ticked under "My specializations"
+    //    (fork.js; saved as wff:specs, shared by both pages).
+    file: "leveling.js",
+    marker: "fork: specialization",
+    find: `  if (state.excluded.has(r.id)) return false;
+`,
+    replace: `  if (state.excluded.has(r.id)) return false;
+  if (r.spec && !(globalThis.wffSpecs ??= new Set(store.get("specs", []))).has(r.spec)) return false; // fork: specialization
+`,
+  },
+  {
+    file: "money.js",
+    marker: "fork: specialization",
+    find: `  if ((profs.get(r.prof) ?? 0) < r.learn) return "skill";
+`,
+    replace: `  if ((profs.get(r.prof) ?? 0) < r.learn) return "skill";
+  if (r.spec && !(globalThis.wffSpecs ??= new Set(store.get("specs", []))).has(r.spec)) return "spec"; // fork: specialization
+`,
+  },
+  {
+    file: "money.js",
+    marker: "hidden.spec)",
+    find: `  if (hidden.pattern) h.push(`,
+    replace: `  if (hidden.spec) h.push(\`\${hidden.spec} need a specialization you don't have\`);
+  if (hidden.pattern) h.push(`,
+  },
+  {
+    file: "money.js",
+    marker: "spec: 0",
+    find: `pattern: 0, faction: 0,`,
+    replace: `pattern: 0, spec: 0, faction: 0,`,
+  },
 ];
 
 let applied = 0, failed = 0;
