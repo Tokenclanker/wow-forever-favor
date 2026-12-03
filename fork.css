@@ -39,3 +39,7 @@ table.cb tr.detail ul { margin: var(--sp-2, 8px) 0; padding-left: 1.2em; }
   table.cb .c-craft { grid-area: craft; padding-left: 20px; font-size: 13.5px; }
   table.cb .c-own { grid-area: own; padding-left: 20px; font-size: 13.5px; }
 }
+table.cb th[data-sort] { cursor: pointer; user-select: none; }
+table.cb th[data-sort]:hover, table.cb th[data-sort]:focus-visible { color: var(--accent); }
+table.cb th[aria-sort="ascending"]::after { content: " ▲"; color: var(--accent); }
+table.cb th[aria-sort="descending"]::after { content: " ▼"; color: var(--accent); }

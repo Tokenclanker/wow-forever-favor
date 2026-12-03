@@ -14,6 +14,7 @@ const state = {
   mats: store.get("cb:mats", true),      // only items other recipes use
   qty: store.get("cb:qty", 10),
   min: store.get("cb:min", 100),
+  sort: store.get("cb:sort", "save"),
   q: "",
   open: new Set(),
 };
@@ -73,9 +74,22 @@ function rows() {
     const prev = best.get(r.item);                             // several recipes for one item: keep the cheaper craft
     if (!prev || (craftCmp ?? Infinity) < ((state.have ? prev.ownUnit : prev.craftUnit) ?? Infinity)) best.set(r.item, row);
   }
-  return [...best.values()].filter(x => x.save == null || x.save >= state.min)
-    .sort((a, b) => (b.save ?? -1) - (a.save ?? -1));
+  const sort = SORTS[state.sort] || SORTS.save;
+  return [...best.values()].filter(x => x.save == null || x.save >= state.min).sort(sort.cmp);
 }
+
+// "Sort by" (also the column headers). Rows with no price for that column go last.
+const last = v => v ?? Infinity;
+const bySave = (a, b) => (b.save ?? -1) - (a.save ?? -1);
+const SORTS = {
+  save: { label: "Biggest saving", head: "Biggest savings first", cmp: bySave },
+  name: { label: "Item name (A–Z)", head: "By item name", cmp: (a, b) => name(a.r.item).localeCompare(name(b.r.item)) },
+  buy: { label: "Cheapest to buy", head: "Cheapest to buy first", cmp: (a, b) => last(a.buyUnit) - last(b.buyUnit) || bySave(a, b) },
+  craft: { label: "Cheapest to craft", head: "Cheapest to craft first", cmp: (a, b) => last(a.craftUnit) - last(b.craftUnit) || bySave(a, b) },
+  own: { label: "Materials worth most", head: "Most valuable materials first", cmp: (a, b) => b.ownUnit - a.ownUnit || bySave(a, b) },
+  verdict: { label: "Craft it first, then buy it", head: "Craft it first, then buy it", cmp: (a, b) => (a.verdict === b.verdict ? 0 : a.verdict === "craft" ? -1 : 1) || bySave(a, b) },
+  prof: { label: "Profession", head: "By profession", cmp: (a, b) => a.r.prof.localeCompare(b.r.prof) || bySave(a, b) },
+};
 
 const VERDICT = {
   buy: have => have ? "Sell the materials, buy it" : "Buy it",
@@ -118,6 +132,8 @@ function render() {
     : `<div class="hero-main"><div class="eyebrow">Craft or buy</div><div class="hero-val">Nothing <span>matches these settings</span></div>
         <div class="hero-what">Try another profession, "Show all", or untick "Only crafting materials".</div></div>`;
 
+  $("#sortHead").textContent = (SORTS[state.sort] || SORTS.save).head;
+  for (const th of document.querySelectorAll("table.cb th[data-sort]")) th.setAttribute("aria-sort", th.dataset.sort === state.sort ? (state.sort === "name" || state.sort === "buy" || state.sort === "craft" ? "ascending" : "descending") : "none");
   $("#rows").innerHTML = all.slice(0, MAX_ROWS).map(x => {
     const open = state.open.has(x.key);
     return `<tr class="row${open ? " open" : ""}" data-key="${x.key}" tabindex="0" aria-expanded="${open}">
@@ -146,6 +162,16 @@ function bind() {
   qt.oninput = () => { if (!qt.value) return; state.qty = Math.max(1, Math.min(1000, qt.value | 0)); store.set("cb:qty", state.qty); render(); };
   const mn = $("#min"); mn.value = String(state.min); if (mn.value !== String(state.min)) { state.min = 100; mn.value = "100"; }
   mn.onchange = () => { state.min = Number(mn.value); store.set("cb:min", state.min); render(); };
+  const so = $("#sort");
+  so.innerHTML = Object.entries(SORTS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("");
+  so.value = state.sort; if (so.value !== state.sort) { state.sort = "save"; so.value = "save"; }
+  const setSort = k => { state.sort = k; so.value = k; store.set("cb:sort", k); render(); };
+  so.onchange = () => setSort(so.value);
+  for (const th of document.querySelectorAll("table.cb th[data-sort]")) {
+    th.tabIndex = 0;
+    th.onclick = () => setSort(th.dataset.sort);
+    th.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSort(th.dataset.sort); } };
+  }
   const mt = $("#mats"); mt.checked = state.mats;
   mt.onchange = () => { state.mats = mt.checked; store.set("cb:mats", state.mats); render(); };
   const nt = $("#neutral"); nt.checked = state.neutral;
