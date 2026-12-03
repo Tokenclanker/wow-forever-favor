@@ -1,5 +1,6 @@
 import { $, store, esc, gold, makeBook, buyCost, consume, listed, minPrice, loadPrices, loadJson, ago, bindFaction, wh, marketTrend, projectPrice, trendLabel } from "./common.js";
 import { FISH_SECONDS, catchChance, catchesPerPoint, spotYield, lureOptions, openSpots, seasonFish, sameCatch, sameCatchText, fitPole } from "./fishing.js";
+import { campGate } from "./fork-camp.js"; // fork: camp stations
 
 const RARE_STATIONS = new Set(["Black Anvil", "Black Forge", "Arcane Forge", "Moonwell", "Icebellow Anvil", "Master Forge", "Anarchist's Workbench"]);
 const state = {
@@ -1283,6 +1284,7 @@ async function checkForNewPrices() {
 async function load() {
   try {
     [PRICES, REC, SALES, FISH] = await Promise.all([loadPrices(), loadJson("data/recipes.json"), loadJson("data/sales.json?t=" + Date.now()).catch(() => null), loadJson("data/fishing.json")]);
+    campGate(REC);
     TRENDS = await loadJson("data/trends.json?t=" + Date.now()).catch(() => null);
     setInterval(checkForNewPrices, 10 * 60e3);
     ITEMS = REC.items;

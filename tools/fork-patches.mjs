@@ -144,6 +144,44 @@ const MIN_ITEM_SALES = 5, MIN_ITEM_HOURS = 3;`,
     find: `pattern: 0, faction: 0,`,
     replace: `pattern: 0, spec: 0, faction: 0,`,
   },
+  {
+    // 5. Camp stations (fork-camp.js): a recipe that needs a Sewing Machine, Tanning Rack, Loom, … can't be used
+    //    before the skill to make that station, unless "Someone else puts down camp stations for me" is ticked.
+    file: "leveling.js",
+    marker: "fork-camp.js",
+    find: `from "./fishing.js";
+`,
+    replace: `from "./fishing.js";
+import { campGate } from "./fork-camp.js"; // fork: camp stations
+`,
+  },
+  {
+    file: "leveling.js",
+    marker: "campGate(REC)",
+    find: `    TRENDS = await loadJson("data/trends.json?t=" + Date.now()).catch(() => null);
+`,
+    replace: `    campGate(REC);
+    TRENDS = await loadJson("data/trends.json?t=" + Date.now()).catch(() => null);
+`,
+  },
+  {
+    file: "money.js",
+    marker: "fork-camp.js",
+    find: `from "./fishing.js";
+`,
+    replace: `from "./fishing.js";
+import { campGate } from "./fork-camp.js"; // fork: camp stations
+`,
+  },
+  {
+    file: "money.js",
+    marker: "campGate(rec)",
+    find: `    REC = rec; ITEMS = REC.items; FISH = fish;
+`,
+    replace: `    campGate(rec);
+    REC = rec; ITEMS = REC.items; FISH = fish;
+`,
+  },
 ];
 
 let applied = 0, failed = 0;

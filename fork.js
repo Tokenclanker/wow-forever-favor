@@ -100,3 +100,20 @@ if (patternsSel) {
   new MutationObserver(showFor).observe(profSel || box, { childList: true });
   showFor();
 }
+
+// "Someone else puts down camp stations for me" (leveling + Money making): off = a recipe that needs a camp station
+// (Sewing Machine, Tanning Rack, Loom, …) waits for the skill to make that station yourself (fork-camp.js).
+const campAnchor = document.getElementById("neutral")?.closest(".ctl") || document.getElementById("rare")?.closest(".ctl");
+if (campAnchor) {
+  let on = false;
+  try { on = JSON.parse(localStorage.getItem("wff:campBorrow") || "false"); } catch {}
+  const l = document.createElement("label");
+  l.className = "chk";
+  l.title = "Off: recipes that need a Sewing Machine (300), Tanning Rack (140), Loom (300), … wait until you can make that station yourself.";
+  l.innerHTML = `<input type="checkbox" id="campBorrow"${on ? " checked" : ""}> Someone else puts down camp stations for me`;
+  campAnchor.append(l);
+  l.querySelector("input").addEventListener("change", e => {
+    try { localStorage.setItem("wff:campBorrow", JSON.stringify(e.target.checked)); } catch {}
+    location.reload(); // station skills are applied when recipes load
+  });
+}

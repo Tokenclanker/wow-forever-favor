@@ -1,5 +1,6 @@
 import { $, store, esc, gold, makeBook, listed, minPrice, loadPrices, loadJson, ago, bindFaction, wh, acquire, salesStats, marketTrend, projectPrice } from "./common.js";
 import { FISH_SECONDS, catchChance, spotYield, lureOptions, openSpots, sameCatch, sameCatchText, fitPole } from "./fishing.js";
+import { campGate } from "./fork-camp.js"; // fork: camp stations
 
 // --- rules (explained on the page under "How this is calculated") -------------------------
 const AH_CUT = 0.95;          // the AH keeps 5% of the sale price
@@ -620,6 +621,7 @@ async function refresh() {
 async function load() {
   try {
     const [rec, fish] = await Promise.all([loadJson("data/recipes.json"), loadJson("data/fishing.json").catch(() => null), fetchData()]);
+    campGate(rec);
     REC = rec; ITEMS = REC.items; FISH = fish;
     if (FISH) {
       for (const [id, it] of Object.entries(FISH.items)) ITEMS[id] ||= it;
