@@ -31,6 +31,19 @@ const TRAINER = [[/Dragonscale/, 10656], [/Elemental Leather/, 10658], [/Tribal 
   [/^Weaponsmith$|Weaponsmith Trainer/, 9787], [/Swordsmith/, 17039], [/Hammersmith/, 17040], [/Axesmith/, 17041],
   [/Gnome Engineer/, 20219], [/Goblin Engineer/, 20222]];
 
+// Recipes the Classic specialization trainers teach (no teaching item to read). The client doesn't keep Classic's
+// trainer teach spells, so these are by name (WoW Classic 1.12; counts match the cmangos specialization trainers).
+// Only applied to recipes that recipes.json lists as trainer-taught.
+const TRAINER_RECIPES = {
+  10656: ["Dragonscale Gauntlets", "Dragonscale Breastplate", "Green Dragonscale Gauntlets", "Blue Dragonscale Leggings", "Dreamscale Breastplate"],
+  10658: ["Helm of Fire", "Gauntlets of the Sea"],
+  10660: ["Wolfshead Helm", "Feathered Breastplate"],
+  20219: ["Gnomish Shrink Ray", "Gnomish Goggles", "Gnomish Net-o-Matic Projector", "Gnomish Harm Prevention Belt", "Gnomish Rocket Boots",
+    "Gnomish Battle Chicken", "Gnomish Mind Control Cap", "Gnomish Death Ray", "Ultrasafe Transporter - Gadgetzan"],
+  20222: ["Goblin Rocket Fuel Recipe", "Goblin Mortar", "Goblin Sapper Charge", "Goblin Mining Helmet", "Goblin Construction Helmet",
+    "Goblin Rocket Boots", "Goblin Bomb Dispenser", "The Big One", "Goblin Dragon Gun", "Goblin Rocket Helmet", "Dimensional Ripper - Everlook"],
+};
+
 const wago = async t => {
   const r = await fetch(`https://wago.tools/db2/${t}/csv?build=${BUILD}`);
   if (!r.ok) throw new Error(`${t}: ${r.status}`);
@@ -88,6 +101,11 @@ console.log(`SpellEffect: ${effects.length} rows, ${learns.size} learn-spell eff
 const reqCol = Object.keys(sparse[0]).find(k => /^RequiredAbility$/i.test(k));
 if (!reqCol) throw new Error("ItemSparse has no RequiredAbility column: " + Object.keys(sparse[0]).join(","));
 const itemSpec = new Map(sparse.filter(r => SPECS[r[reqCol]]).map(r => [+r.ID, +r[reqCol]]));
+// Teaching items by name ("Schematic: Gnomish Poultryizer"), for recipes whose teaching item isn't recorded.
+const PREFIX = /^(Pattern|Plans|Schematic|Formula|Recipe|Manual|Design): /;
+const nameCol = Object.keys(sparse[0]).find(k => /^Display_lang$/i.test(k));
+const itemByName = new Map(sparse.filter(r => SPECS[r[reqCol]] && PREFIX.test(r[nameCol] || "")).map(r => [r[nameCol].replace(PREFIX, "").toLowerCase(), +r[reqCol]]));
+const trainerByName = new Map(Object.entries(TRAINER_RECIPES).flatMap(([spec, ns]) => ns.map(n => [n.toLowerCase(), +spec])));
 const spellOf = new Map(sla.map(r => [+r.ID, +r.Spell]));
 
 const rec = JSON.parse(readFileSync("data/recipes.json", "utf8"));
@@ -98,14 +116,17 @@ for (const [spell, spec] of trainerSpec) { const n = nameOf.get(spell); if (n) b
 console.log("trainer spells by name:", [...trainerSpec.keys()].map(s => `${s}=${nameOf.get(s) ?? "?"}`).join(", "));
 const recipes = {}, count = {};
 for (const p of rec.professions) for (const r of p.recipes) {
-  const spec = r.recipeItems?.map(i => itemSpec.get(i)).find(Boolean) ?? trainerSpec.get(spellOf.get(r.id)) ?? byName.get(p.name + "|" + r.name.toLowerCase());
+  const name = r.name.toLowerCase();
+  const spec = [...(r.recipeItems || []), r.src?.item].map(i => itemSpec.get(i)).find(Boolean)
+    ?? trainerSpec.get(spellOf.get(r.id)) ?? byName.get(p.name + "|" + name)
+    ?? (r.source === "item" ? itemByName.get(name) : null) ?? (r.source === "trainer" ? trainerByName.get(name) : null);
   if (!spec || SPECS[spec].prof !== p.name) continue;
   recipes[r.id] = spec;
   count[SPECS[spec].name] = (count[SPECS[spec].name] || 0) + 1;
 }
 console.log(`patterns needing a specialization: ${itemSpec.size}; trainer-only spells: ${trainerSpec.size}`);
 console.log(count);
-console.log("trainer-taught:", Object.entries(recipes).filter(([id]) => !rec.professions.some(p => p.recipes.some(r => r.id == id && r.recipeItems?.length))).map(([id]) => rec.professions.flatMap(p => p.recipes).find(r => r.id == id).name).join(", "));
+console.log("not from a teaching item id:", Object.entries(recipes).filter(([id]) => !rec.professions.some(p => p.recipes.some(r => r.id == id && [...(r.recipeItems || []), r.src?.item].some(i => itemSpec.has(i))))).map(([id]) => rec.professions.flatMap(p => p.recipes).find(r => r.id == id).name).join(", "));
 writeFileSync("data/specs.json", JSON.stringify({
   note: "Fork-only. Recipes that need a profession specialization: recipe id -> specialization spell id. Built by tools/build-specs.mjs from the Forever client (ItemSparse.RequiredAbility, SkillLineAbility) and Classic specialization trainers (cmangos classic-db). Applied to data/recipes.json by tools/apply-specs.mjs.",
   build: BUILD, specs: SPECS, recipes,
