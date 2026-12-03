@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Craft or buy · WoW Forever Market Tools</title>
+<meta name="description" content="Is it cheaper to craft an item or buy it on the WoW Forever NA PvE (Normal) auction house, and are your materials worth more sold?">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='9' width='24' height='18' rx='2' fill='%23b8862f'/%3E%3Cpath d='M4 14h24M16 9v18' stroke='%23412c0c' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="./">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="9" width="24" height="18" rx="2"/><path d="M4 14h24M16 9v18"/></svg>
+      <span class="brand-name"><small>WoW Forever</small><b>Market Tools</b></span>
+    </a>
+    <nav class="tabs" aria-label="Tools"><a href="./">Profession leveling</a><a href="favor.html">Merchant's Favor</a><a href="writs.html">Craftsman's Writs</a><a href="money.html">Money making</a><a href="disenchant.html">Disenchanting</a><a href="craft.html" aria-current="page">Craft or buy</a></nav>
+    <div class="seg" role="radiogroup" aria-label="Faction">
+      <button data-faction="alliance" role="radio">Alliance</button>
+      <button data-faction="horde" role="radio">Horde</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <section class="intro">
+    <span class="eyebrow">Buy it, or make it yourself</span>
+    <h1>Craft or buy</h1>
+    <p class="lead">For everything you can craft that's also on the auction house: is it cheaper to buy, or to craft from materials? Already have the materials? See whether they're worth more sold than the item costs to buy.</p>
+    <div class="intro-meta">
+      <p class="status" id="status">Loading…</p>
+      <span class="pill" id="market">US · Normal</span>
+    </div>
+  </section>
+
+  <section class="hero" id="hero" aria-live="polite"></section>
+
+  <section class="panel settings" aria-label="Settings">
+    <div class="controls">
+      <div class="ctl">
+        <label for="have">My materials</label>
+        <select id="have">
+          <option value="buy">I'd buy them on the AH</option>
+          <option value="have">I already have them</option>
+        </select>
+      </div>
+      <div class="ctl">
+        <label for="prof">Profession</label>
+        <select id="prof"></select>
+      </div>
+      <div class="ctl">
+        <label for="qty">How many do you need?</label>
+        <input id="qty" type="number" min="1" max="1000" step="1" inputmode="numeric">
+      </div>
+      <div class="ctl">
+        <label for="search">Find an item</label>
+        <input id="search" type="search" placeholder="e.g. Cured Rugged Hide" autocomplete="off">
+      </div>
+    </div>
+    <details class="more" data-remember="cb-more">
+      <summary>More options <small>savings filter, crafting materials only, Blackwater</small></summary>
+      <div class="controls">
+        <div class="ctl">
+          <label for="min">Hide savings under</label>
+          <select id="min">
+            <option value="0">Show all</option>
+            <option value="100">1s</option>
+            <option value="1000">10s</option>
+            <option value="10000">1g</option>
+            <option value="100000">10g</option>
+          </select>
+        </div>
+        <div class="ctl">
+          <span class="lbl">Show</span>
+          <label class="chk"><input id="mats" type="checkbox"> Only crafting materials (items other recipes use)</label>
+        </div>
+        <div class="ctl">
+          <span class="lbl">Also buy from</span>
+          <label class="chk"><input id="neutral" type="checkbox"> Blackwater AH (neutral)</label>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Biggest savings first</h2>
+        <p>Prices per item, for the amount you need. Tap a row for the materials.</p>
+      </div>
+    </div>
+    <div class="table-scroll sticky">
+      <table class="cb cards">
+        <thead><tr><th>Item</th><th class="num">Buy each</th><th class="num">Craft each (buying the materials)</th><th class="num">Your materials sell for (each)</th><th>Best</th><th class="num">Saves</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="explain notes">
+    <summary>How this works</summary>
+    <ul>
+      <li><b>Buy each:</b> buying the amount you need on your faction's auction house, walking up from the cheapest listing (vendor price if a vendor sells it for less), divided by that amount.</li>
+      <li><b>Craft each:</b> buying every material for enough crafts the same way, divided by what the crafts make. Some recipes make more than one (Cured Rugged Hide makes 2 per Refined Deeprock Salt in WoW Forever).</li>
+      <li><b>Your materials sell for:</b> what the materials would get you instead: the cheapest listing minus the 5% auction house cut, or the vendor price if that's more. Materials a vendor sells (thread, vials, flux…) count at their vendor price, since that's what replacing them costs.</li>
+      <li><b>Best:</b> with "I'd buy them", the cheaper of buying the item or buying the materials and crafting. With "I already have them", crafting is compared with selling your materials and buying the item: if the materials are worth more, sell them and buy it.</li>
+      <li><b>Selling lots at once</b> pushes the price down, and the "off the AH per day" figure in each row's details shows how fast an item moves (it counts cancelled listings too). Prices are up to about an hour old.</li>
+      <li>Recipes that need a specialization only show when you've picked it under "My specializations" on the leveling page. Profession cooldowns (Refined Deeprock Salt, Mooncloth, transmutes) aren't recipes here; they show up as materials.</li>
+      <li><b>Price history:</b> the ↗ next to an item opens its price history on wowauctions.net.</li>
+    </ul>
+  </details>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap foot">
+    <div>
+      <b>WoW Forever Market Tools</b>
+      <p>Live NA PvE (Normal) auction house prices, turned into answers. World of Warcraft® and Blizzard Entertainment® are trademarks of Blizzard Entertainment, Inc. This fan site is not affiliated with or endorsed by Blizzard. Auction and item data from the Blizzard Battle.net API.</p>
+      <p id="updated"></p>
+    </div>
+    <nav aria-label="Tools (footer)">
+      <h2>Tools</h2>
+      <ul><li><a href="./">Profession leveling</a></li><li><a href="favor.html">Merchant's Favor</a></li><li><a href="writs.html">Craftsman's Writs</a></li><li><a href="money.html">Money making</a></li><li><a href="disenchant.html">Disenchanting</a></li><li><a href="craft.html">Craft or buy</a></li></ul>
+    </nav>
+    <div>
+      <h2>Project</h2>
+      <ul><li><a href="https://github.com/AidVir/wow-forever-favor">Source on GitHub</a></li><li><a href="https://github.com/Tokenclanker/wow-forever-favor">This NA copy</a></li><li><a href="https://www.wowhead.com/forever">Wowhead Forever</a></li></ul>
+    </div>
+  </div>
+</footer>
+<script type="module" src="craft.js?v=2026-12-03"></script>
+<script type="module" src="fork.js"></script>
+</body>
+</html>
