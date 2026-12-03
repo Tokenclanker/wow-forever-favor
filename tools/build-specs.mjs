@@ -58,7 +58,7 @@ function table(sql, t) {
   return out;
 }
 
-const [sla, sparse, dbBuf] = await Promise.all([wago("SkillLineAbility"), wago("ItemSparse"),
+const [sla, sparse, effects, dbBuf] = await Promise.all([wago("SkillLineAbility"), wago("ItemSparse"), wago("SpellEffect"),
   fetch(DB).then(r => { if (!r.ok) throw new Error(`classic-db: ${r.status}`); return r.arrayBuffer(); })]);
 const sql = gunzipSync(Buffer.from(dbBuf)).toString("utf8");
 const creatures = table(sql, "creature_template"), trainer = table(sql, "npc_trainer"), tpl = table(sql, "npc_trainer_template");
@@ -76,8 +76,14 @@ for (const c of creatures) {
   for (const [spell, who] of teachers) if (keys.some(k => who.has(k))) { add(specTeach, spell, spec); n++; }
   if (n) { keys.forEach(k => specKeys.add(k)); console.log(`trainer ${c.Name} <${c.SubName}>: ${n} spells`); }
 }
+// Classic trainers list the "teach" spell; its Learn Spell effect (36) names the crafting spell the recipe uses.
+const learns = new Map(effects.filter(e => +e.Effect === 36 && +e.EffectTriggerSpell).map(e => [+e.SpellID, +e.EffectTriggerSpell]));
 const trainerSpec = new Map();
-for (const [spell, specs] of specTeach) if ([...teachers.get(spell)].every(k => specKeys.has(k)) && specs.size === 1) trainerSpec.set(spell, [...specs][0]);
+for (const [spell, specs] of specTeach) if ([...teachers.get(spell)].every(k => specKeys.has(k)) && specs.size === 1) {
+  trainerSpec.set(spell, [...specs][0]);
+  if (learns.has(spell)) trainerSpec.set(learns.get(spell), [...specs][0]);
+}
+console.log(`SpellEffect: ${effects.length} rows, ${learns.size} learn-spell effects`);
 
 const reqCol = Object.keys(sparse[0]).find(k => /^RequiredAbility$/i.test(k));
 if (!reqCol) throw new Error("ItemSparse has no RequiredAbility column: " + Object.keys(sparse[0]).join(","));
@@ -94,6 +100,7 @@ for (const p of rec.professions) for (const r of p.recipes) {
 }
 console.log(`patterns needing a specialization: ${itemSpec.size}; trainer-only spells: ${trainerSpec.size}`);
 console.log(count);
+console.log("trainer-taught:", Object.entries(recipes).filter(([id]) => !rec.professions.some(p => p.recipes.some(r => r.id == id && r.recipeItems?.length))).map(([id]) => rec.professions.flatMap(p => p.recipes).find(r => r.id == id).name).join(", "));
 writeFileSync("data/specs.json", JSON.stringify({
   note: "Fork-only. Recipes that need a profession specialization: recipe id -> specialization spell id. Built by tools/build-specs.mjs from the Forever client (ItemSparse.RequiredAbility, SkillLineAbility) and Classic specialization trainers (cmangos classic-db). Applied to data/recipes.json by tools/apply-specs.mjs.",
   build: BUILD, specs: SPECS, recipes,
