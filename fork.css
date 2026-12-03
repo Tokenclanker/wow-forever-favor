@@ -43,3 +43,9 @@ table.cb th[data-sort] { cursor: pointer; user-select: none; }
 table.cb th[data-sort]:hover, table.cb th[data-sort]:focus-visible { color: var(--accent); }
 table.cb th[aria-sort="ascending"]::after { content: " ▲"; color: var(--accent); }
 table.cb th[aria-sort="descending"]::after { content: " ▼"; color: var(--accent); }
+table.cb-top td.c-rank { color: var(--faint); width: 2em; }
+@media (max-width: 760px) {
+  table.cb-top tr { grid-template-columns: auto 1fr auto; grid-template-areas: "rank name pf" ". buy buy" ". craft craft"; }
+  table.cb-top .c-rank { grid-area: rank; } table.cb-top .c-name { grid-area: name; } table.cb-top .pf { grid-area: pf; }
+  table.cb-top .c-buy { grid-area: buy; font-size: 13.5px; } table.cb-top .c-craft { grid-area: craft; font-size: 13.5px; }
+}

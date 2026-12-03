@@ -132,6 +132,20 @@ function render() {
     : `<div class="hero-main"><div class="eyebrow">Craft or buy</div><div class="hero-val">Nothing <span>matches these settings</span></div>
         <div class="hero-what">Try another profession, "Show all", or untick "Only crafting materials".</div></div>`;
 
+  // Top 10 where buying beats crafting (with "I already have them": selling the materials and buying the item).
+  const buys = all.filter(x => x.verdict === "buy" && x.save != null).sort(bySave).slice(0, 10);
+  $("#topBuyHead").textContent = state.have ? "Top 10: sell your materials and buy it instead" : "Top 10: buy it instead of crafting";
+  $("#topBuyNote").textContent = state.have
+    ? `Your materials sell for more than the item costs. Savings for ${state.qty} of each.`
+    : `The materials cost more than the finished item. Savings for ${state.qty} of each.`;
+  $("#topBuy").innerHTML = buys.map((x, i) => `<tr>
+      <td class="c-rank">${i + 1}</td>
+      <td class="c-name"><b>${link(x.r.item)}</b> <small class="muted">${esc(x.r.prof)}${x.out > 1 ? ` · makes ${x.out}` : ""}</small></td>
+      <td class="num c-buy" data-label="Buy">${unit(x.buyUnit)}</td>
+      <td class="num c-craft" data-label="${state.have ? "Mats sell for" : "Craft"}">${unit(state.have ? x.ownUnit : x.craftUnit)}</td>
+      <td class="num pf"><span class="pos">${gold(Math.round(x.save))}</span></td></tr>`).join("")
+    || `<tr><td colspan="5" class="empty">Nothing is cheaper to buy than to craft with these settings.</td></tr>`;
+  $("#topBuyCraftHead").textContent = state.have ? "Your materials sell for (each)" : "Craft each";
   $("#sortHead").textContent = (SORTS[state.sort] || SORTS.save).head;
   for (const th of document.querySelectorAll("table.cb th[data-sort]")) th.setAttribute("aria-sort", th.dataset.sort === state.sort ? (state.sort === "name" || state.sort === "buy" || state.sort === "craft" ? "ascending" : "descending") : "none");
   $("#rows").innerHTML = all.slice(0, MAX_ROWS).map(x => {
