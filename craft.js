@@ -11,7 +11,7 @@ const state = {
   neutral: store.get("neutral", false),
   have: store.get("cb:have", false),     // true: I already have the materials
   prof: store.get("cb:prof", ""),
-  mats: store.get("cb:mats", true),      // only items other recipes use
+  mats: store.get("cb:matsOnly", false), // only items other recipes use (off: everything you can craft, food included)
   qty: store.get("cb:qty", 10),
   min: store.get("cb:min", 100),
   sort: store.get("cb:sort", "save"),
@@ -187,7 +187,7 @@ function bind() {
     th.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSort(th.dataset.sort); } };
   }
   const mt = $("#mats"); mt.checked = state.mats;
-  mt.onchange = () => { state.mats = mt.checked; store.set("cb:mats", state.mats); render(); };
+  mt.onchange = () => { state.mats = mt.checked; store.set("cb:matsOnly", state.mats); render(); };
   const nt = $("#neutral"); nt.checked = state.neutral;
   nt.onchange = () => { state.neutral = nt.checked; store.set("neutral", state.neutral); render(); };
   const s = $("#search"); s.oninput = () => { state.q = s.value; render(); };
