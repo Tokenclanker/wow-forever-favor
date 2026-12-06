@@ -42,14 +42,15 @@ function ownValue(book, id) {
 
 function rows() {
   const book = makeBook(PRICES, state.faction, state.neutral);
-  const specs = new Set(store.get("specs", []));   // "My specializations" (leveling / Money making pages)
+  const mySpec = store.get("lv:spec", {}) || {};   // specialization per profession (leveling page / "My specializations")
+  const specOk = r => { const m = Number(mySpec[r.prof]) || 0; return !!m && (m === r.spec || REC.specs?.[m]?.parent === r.spec); };
   const q = state.q.trim().toLowerCase();
   const best = new Map();
   for (const r of RECIPES) {
     if (!r.item || !r.reagents?.length) continue;
     if (state.prof && r.prof !== state.prof) continue;
     if (state.mats && !USED.has(r.item)) continue;
-    if (r.spec && !specs.has(r.spec)) continue;
+    if (r.spec && !specOk(r)) continue;
     if (q && !name(r.item).toLowerCase().includes(q)) continue;
     if (!book[r.item]?.length) continue;                       // only items you could buy instead
     const Q = state.qty, out = r.qty || 1, crafts = Math.ceil(Q / out), made = crafts * out;

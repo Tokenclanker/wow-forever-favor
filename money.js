@@ -90,7 +90,7 @@ function patternCost(book, r) {
 }
 function usable(r, profs, book) {
   if ((profs.get(r.prof) ?? 0) < r.learn) return "skill";
-  if (r.spec && !(globalThis.wffSpecs ??= new Set(store.get("specs", []))).has(r.spec)) return "spec"; // fork: specialization
+  if (r.spec) { const sp = Number((globalThis.wffSpec ??= store.get("lv:spec", {}) || {})[r.prof]) || 0; if (!(sp === r.spec || REC.specs?.[sp]?.parent === r.spec)) return "spec"; } // fork: specialization (lv:spec)
   if (r.needs && RARE_STATIONS.has(r.needs) && !state.rare) return "station";
   if (r.source === "item") {
     if (state.patterns === "trainer") return "pattern";

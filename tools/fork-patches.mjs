@@ -111,24 +111,16 @@ const MIN_ITEM_SALES = 5, MIN_ITEM_HOURS = 3;`,
     const d = stat(id).perDay, sd = supplyDays(id);`,
   },
   {
-    // 4. Specializations: a recipe that needs Tribal / Dragonscale / Gnomish / ... (recipe.spec, from data/specs.json
-    //    via tools/apply-specs.mjs) is only usable with that specialization ticked under "My specializations"
-    //    (fork.js; saved as wff:specs, shared by both pages).
-    file: "leveling.js",
-    marker: "fork: specialization",
-    find: `  if (state.excluded.has(r.id)) return false;
-`,
-    replace: `  if (state.excluded.has(r.id)) return false;
-  if (r.spec && !(globalThis.wffSpecs ??= new Set(store.get("specs", []))).has(r.spec)) return false; // fork: specialization
-`,
-  },
-  {
+    // 4. Specializations: the original site's leveling page has a Specialization select (state.spec, saved as
+    //    lv:spec = {profession: spell id}) and tags specialization crafts in red on Money making. This fork also
+    //    leaves them out on Money making unless that profession's specialization is picked ("My specializations",
+    //    fork.js, same lv:spec). A Master smith also has Weaponsmith (REC.specs[...].parent).
     file: "money.js",
-    marker: "fork: specialization",
+    marker: "fork: specialization (lv:spec)",
     find: `  if ((profs.get(r.prof) ?? 0) < r.learn) return "skill";
 `,
     replace: `  if ((profs.get(r.prof) ?? 0) < r.learn) return "skill";
-  if (r.spec && !(globalThis.wffSpecs ??= new Set(store.get("specs", []))).has(r.spec)) return "spec"; // fork: specialization
+  if (r.spec) { const sp = Number((globalThis.wffSpec ??= store.get("lv:spec", {}) || {})[r.prof]) || 0; if (!(sp === r.spec || REC.specs?.[sp]?.parent === r.spec)) return "spec"; } // fork: specialization (lv:spec)
 `,
   },
   {

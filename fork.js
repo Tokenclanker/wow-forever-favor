@@ -57,48 +57,46 @@ new MutationObserver(muts => {
 
 addLinks();
 
-// "My specializations" (leveling and Money making pages): recipes that need a specialization (recipe.spec, from
-// data/specs.json) are only used when that specialization is picked here. Saved as wff:specs (spell ids), read by
-// the fork patch in leveling.js / money.js through globalThis.wffSpecs. Master smiths also count as Weaponsmith.
+// Specializations. The original site's leveling page has a Specialization select, saved as lv:spec =
+// {profession: spell id} (a Master smith also counts as Weaponsmith). The Money making page has none, so this fork
+// adds "My specializations" there with the same lv:spec; the fork patch in money.js and craft.js read it.
 const SPEC_OPTS = {
   Leatherworking: [[10656, "Dragonscale"], [10658, "Elemental"], [10660, "Tribal"]],
   Blacksmithing: [[9788, "Armorsmith"], [9787, "Weaponsmith"], [17041, "Master Axesmith"], [17040, "Master Hammersmith"], [17039, "Master Swordsmith"]],
   Engineering: [[20219, "Gnomish"], [20222, "Goblin"]],
 };
-const MASTER = new Set([17039, 17040, 17041]);
+const readJson = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
+// One-time move of this fork's old choice (wff:specs, a list of ids) into lv:spec.
+(() => {
+  const old = readJson("wff:specs", null);
+  if (!Array.isArray(old)) return;
+  const cur = readJson("wff:lv:spec", {}) || {};
+  for (const [prof, opts] of Object.entries(SPEC_OPTS)) {
+    if (cur[prof]) continue;
+    const ids = opts.map(([id]) => id).filter(id => old.includes(id));
+    if (ids.length) cur[prof] = ids.find(id => id >= 17039 && id <= 17041) || ids[0];
+  }
+  try { localStorage.setItem("wff:lv:spec", JSON.stringify(cur)); localStorage.removeItem("wff:specs"); } catch {}
+})();
+
 const patternsSel = document.getElementById("patterns");
-if (patternsSel) {
-  let saved = [];
-  try { saved = JSON.parse(localStorage.getItem("wff:specs") || "[]"); } catch {}
-  const specs = (globalThis.wffSpecs ??= new Set(saved));
+if (patternsSel && !document.getElementById("spec")) {
+  const cur = readJson("wff:lv:spec", {}) || {};
+  globalThis.wffSpec = cur;
   const box = document.createElement("div");
   box.className = "ctl ctl-wide spec-ctl";
   box.innerHTML = `<span class="lbl">My specializations</span><div class="spec-row">${Object.entries(SPEC_OPTS).map(([prof, opts]) =>
-    `<label class="spec-pick" data-prof="${prof}"><span>${prof}</span><select data-spec-prof="${prof}"><option value="">None</option>${
-      opts.map(([id, n]) => `<option value="${id}"${specs.has(id) ? " selected" : ""}>${n}</option>`).join("")}</select></label>`).join("")}</div>
-    <p class="hint">Recipes that need a specialization you didn't pick (Devilsaur gear for Tribal, Black Dragonscale for Dragonscale, …) are left out.</p>`;
+    `<label class="spec-pick"><span>${prof}</span><select data-spec-prof="${prof}"><option value="0">None</option>${
+      opts.map(([id, n]) => `<option value="${id}"${Number(cur[prof]) === id ? " selected" : ""}>${n}</option>`).join("")}</select></label>`).join("")}</div>
+    <p class="hint">Crafts that need a specialization you didn't pick are left out. Same setting as the leveling page.</p>`;
   patternsSel.closest(".ctl").after(box);
   box.addEventListener("change", e => {
     const sel = e.target.closest("select[data-spec-prof]");
     if (!sel) return;
-    for (const [id] of SPEC_OPTS[sel.dataset.specProf]) specs.delete(id);
-    const v = Number(sel.value);
-    if (v) { specs.add(v); if (MASTER.has(v)) specs.add(9787); }
-    try { localStorage.setItem("wff:specs", JSON.stringify([...specs])); } catch {}
-    patternsSel.dispatchEvent(new Event("change")); // re-plan with the same "Recipes I can use" value
+    cur[sel.dataset.specProf] = Number(sel.value) || 0;
+    try { localStorage.setItem("wff:lv:spec", JSON.stringify(cur)); } catch {}
+    patternsSel.dispatchEvent(new Event("change")); // re-rank with the same "Recipes I can use" value
   });
-  // On the leveling page show only the picker for the chosen profession (none for others).
-  const profSel = document.getElementById("prof");
-  const showFor = () => {
-    if (!profSel) return;
-    const p = profSel.value || "";
-    let any = false;
-    for (const l of box.querySelectorAll(".spec-pick")) { const on = p.includes(l.dataset.prof); l.hidden = !on; any ||= on; }
-    box.hidden = !any;
-  };
-  profSel?.addEventListener("change", showFor);
-  new MutationObserver(showFor).observe(profSel || box, { childList: true });
-  showFor();
 }
 
 // "Someone else puts down camp stations for me" (leveling + Money making): off = a recipe that needs a camp station

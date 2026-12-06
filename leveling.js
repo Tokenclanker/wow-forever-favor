@@ -131,7 +131,6 @@ let SHOWN_STATIONS = null;
 let EFF_POLE = null; // fishing pole bonus usable at the character level (fitPole)
 function allowed(r, stations = true) {
   if (state.excluded.has(r.id)) return false;
-  if (r.spec && !(globalThis.wffSpecs ??= new Set(store.get("specs", []))).has(r.spec)) return false; // fork: specialization
   if (stations && r.needs && state.stationsOff.has(r.needs) && (!SHOWN_STATIONS || SHOWN_STATIONS.has(r.needs))) return false;
   if (r.source === "item") {
     if (state.patterns === "trainer") return false;
