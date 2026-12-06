@@ -76,7 +76,8 @@ function rows() {
     if (!prev || (craftCmp ?? Infinity) < ((state.have ? prev.ownUnit : prev.craftUnit) ?? Infinity)) best.set(r.item, row);
   }
   const sort = SORTS[state.sort] || SORTS.save;
-  return [...best.values()].filter(x => x.save == null || x.save >= state.min).sort(sort.cmp);
+  // A search shows the item whatever it saves: you asked for it.
+  return [...best.values()].filter(x => q || x.save == null || x.save >= state.min).sort(sort.cmp);
 }
 
 // "Sort by" (also the column headers). Rows with no price for that column go last.
