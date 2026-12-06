@@ -9,7 +9,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=07640614">
+<!-- stamp: written by scripts/stamp.mjs, don't edit -->
+<script type="importmap">{"imports":{"./app.js":"./app.js?v=4379aab6","./common.js":"./common.js?v=546fd6d8","./data/crates.js":"./data/crates.js?v=752bfb40","./data/fishing.json":"./data/fishing.json?v=2cf3d4fd","./data/recipes.json":"./data/recipes.json?v=281875ca","./data/writ-turnins.json":"./data/writ-turnins.json?v=ff05c5f6","./data/writs.js":"./data/writs.js?v=45a62f26","./fishing.js":"./fishing.js?v=a40d0e32","./leveling.js":"./leveling.js?v=b7960bc6","./money.js":"./money.js?v=da98ee6b","./writ-route.js":"./writ-route.js?v=b77b5398","./writs.js":"./writs.js?v=176f0c27"}}</script>
+<!-- /stamp -->
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -66,6 +69,23 @@
     </details>
   </section>
 
+  <section class="panel" aria-labelledby="routeHead">
+    <div class="panel-head">
+      <div>
+        <h2 id="routeHead">Daily route</h2>
+        <p>The cheapest writs to hand in today, in the order that takes the least time.</p>
+      </div>
+    </div>
+    <div class="controls rt-controls">
+      <div class="ctl"><label for="rtGoal">Reputation today</label><select id="rtGoal"><option>300</option><option>500</option><option>750</option><option>1000</option><option>1500</option><option>2000</option><option>3000</option></select></div>
+      <div class="ctl"><label for="rtStart">Start in</label><select id="rtStart"></select></div>
+      <div class="ctl"><label for="rtHearth">Hearthstone set to</label><select id="rtHearth"></select></div>
+      <div class="ctl ctl-num"><label for="rtLevel">Character level</label><input id="rtLevel" type="number" min="10" max="60" step="1"></div>
+      <div class="ctl ctl-num"><label for="rtHour">An hour is worth (gold)</label><input id="rtHour" type="number" min="0" max="1000" step="1"></div>
+    </div>
+    <div id="route"></div>
+  </section>
+
   <section class="panel">
     <div class="panel-head">
       <div>
@@ -85,17 +105,27 @@
     </div>
   </section>
 
+  <details class="explain">
+    <summary>How the daily route works</summary>
+    <p><b>What it picks.</b> It uses the prices, faction, professions and AH settings above. It looks for the set of writs that reaches your reputation goal with the lowest total of gold plus time, counting your time at "An hour is worth". A far-away stop is only included when its writs are cheap enough to pay for the trip. A higher value gives fewer, closer stops; 0 ignores travel. It is a good route found by trying many combinations, not a proven best one.</p>
+    <p><b>Time is an estimate.</b> Flights: the length of the flight path in the game client at 32 yards a second, plus 30 seconds per flight. Boats and zeppelins: half a round of waiting plus the ride, from the client's ship paths at 30 yards a second. On the ground: straight-line distance × 1.3 inside a zone or × 1.5 into the next zone, at 7 yards a second on foot and 60% faster from level 40 (Apprentice Riding; the 100% mount is not assumed). Hills, fights, other players and swimming aren't counted, so a short ride over a mountain can take longer. 20 seconds per hand-in.</p>
+    <p><b>Assumptions.</b> You know all your faction's flight paths. Everything is bought or crafted before you leave the start, and the route ends at the last NPC. Class portals, the Deeprun Tram and the Powderfuse Port flight master aren't used. Zones made for a higher level than yours are left out.</p>
+    <p><b>Hearthstone.</b> When you set where it is bound, the route may use it once, on the leg where it saves the most time, and only when that is at least 3 minutes (otherwise keep it to go home): 10 seconds to cast, then on from that town. Its 1 hour cooldown allows only one use. The inn is taken to be at the town's flight master, so a few minutes' walk in a big city isn't counted. Only towns with a flight master are listed: bound somewhere else, pick the nearest one. When it saves nothing on the way, keep it to go home at the end.</p>
+    <p><b>Where the turn-ins come from.</b> NPC and coordinates for 94 writs are from their <a href="https://foreverchanges.pro/quests/crafting">foreverchanges.pro</a> quest pages, recorded in game by players. For 46 more they come from the <a href="https://github.com/emsw0rth/craftmanshelper">Craftman's Helper</a> addon (marked "1 source"). The other 10, all Artisan, aren't published anywhere we found and are never in a route. Writs open to both factions are assumed to end at the same NPC for both.</p>
+    <p><b>Done today.</b> Your first tick keeps the route as it is until the daily reset. The reset time for Forever isn't documented; 04:00 UTC (listed for EU retail) is assumed. Ticks are saved in this browser only.</p>
+  </details>
+
   <details class="explain notes">
     <summary>How Craftsman's Writs work</summary>
     <ol>
-      <li><b>Get a writ.</b> Sealed Journeyman's, Expert's and Artisan's Writ envelopes drop from mobs from level 10. Opening one gives a random writ of that rank. Writs and envelopes are tradeable, so you can also buy them on the auction house.</li>
+      <li><b>Get a writ.</b> Sealed Journeyman's, Expert's and Artisan's Writ envelopes drop from mobs from level 10, including inside dungeons (fixed November 9). Opening one gives a random writ of that rank. Writs and envelopes are tradeable, so you can also buy them on the auction house.</li>
       <li><b>Deliver the item.</b> Each writ starts a quest to deliver one crafted item (Crafted Solid Shot needs 200) to an NPC. You don't need the profession: buying the item works too.</li>
       <li><b>Reward.</b> Journeyman 75, Expert 125, Artisan 200 reputation with the Azeroth Commerce Authority (Alliance) or Durotar Supply and Logistics (Horde), often plus a small coin pouch (about 35s for Journeyman). Writs give no Merchant's Favor.</li>
       <li><b>Limits.</b> Each specific writ can be completed once per day; different writs can be done the same day. A Forger's Quill (15 Merchant's Favor at Honored) rerolls a writ into another of the same rank.</li>
       <li><b>Your first crate or writ</b> also completes <em>Shipping Label</em>: 2,000 reputation and 50 Merchant's Favor, once per character.</li>
     </ol>
     <h3>About the table</h3>
-    <p>Writs tagged for the other faction are hidden. The "Writ" column is the AH price of the writ itself; it only counts toward the total when you choose to buy writs. Writ data from the live client (build 1.60.1.70862) via foreverchanges.pro and Wowhead Forever. Coin pouch values and the daily rule come from early guides and may change.</p>
+    <p>Writs tagged for the other faction are hidden. The "Writ" column is the AH price of the writ itself; it only counts toward the total when you choose to buy writs. Writ data from the live client (build 1.60.1.70862) via foreverchanges.pro and Wowhead Forever; no writ item changed in build 1.60.1.71139. Coin pouch values and the daily rule come from early guides and may change; one guide says one writ of each rank per day instead. Blizzard's hotfixes up to December 1, 2026 list no change to writ reputation; since November 17 the Golden Scale Gauntlets writ points to the right NPC for the turn-in.</p>
   </details>
 </main>
 
@@ -116,7 +146,7 @@
     </div>
   </div>
 </footer>
-<script type="module" src="writs.js"></script>
+<script type="module" src="writs.js?v=176f0c27"></script>
 <script type="module" src="fork.js"></script>
 </body>
 </html>

@@ -11,6 +11,8 @@
 //
 //  - Trainer costs: data/trainer.json (Wowhead Forever trainer data) gives each trainer recipe's cost and
 //    the skill Forever's trainers teach it at, plus the fee for each rank (Apprentice..Artisan).
+//  - Specializations: data/specs.json (Wowhead Forever) says which recipes need Armorsmith, Gnomish Engineer,
+//    Tribal Leatherworking etc.: recipe.spec = the specialization's spell id, rec.specs = their names.
 //
 //   node scripts/client-extras.mjs      patches data/recipes.json in place
 
@@ -40,6 +42,27 @@ export function applyVendorRecipes(rec) {
     const id = r.recipeItems.find(i => VENDOR_RECIPES[i]);
     if (!id) continue;
     r.src = { k: "vendor", npc: VENDOR_RECIPES[id], cost: rec.items[id]?.v ?? null, faction: "Both", item: id };
+    n++;
+  }
+  return n;
+}
+
+// Blizzard hotfixes that are not in the client tables (worldofwarcraft.blizzard.com/en-us/news/24315281), by recipe id.
+// `swap` = [old reagent, new reagent]; `qty` = [reagent, new count]; `set` = other fields. Safe to apply twice.
+export const HOTFIXES = {
+  56881: { swap: [10284, 2678], qty: [6889, 1] }, // Skywall Souffle, Dec 1: Mild Spices (was Simple Flour), one Small Egg
+  56882: { swap: [10284, 2678] }, // Pincer Bites, Dec 1: Mild Spices (was Simple Flour)
+  56756: { swap: [2570, 2589] }, // SAF-T Tabs, Dec 1: Linen Cloth (was Linen Cloak)
+  56758: { swap: [2570, 2589] }, // SAF-T Copper Bomb, Dec 1: Linen Cloth (was Linen Cloak)
+  5327: { set: { source: "item", recipeItems: [], src: { k: "quest", quest: "The Old Ways", faction: "Horde" } } }, // Orcish War Leggings, Nov 17: recipe item from the quest
+};
+export function applyHotfixes(rec) {
+  let n = 0;
+  for (const p of rec.professions) for (const r of p.recipes) {
+    const h = HOTFIXES[r.id]; if (!h) continue;
+    if (h.swap) r.reagents = r.reagents.map(([id, q]) => [id === h.swap[0] ? h.swap[1] : id, q]);
+    if (h.qty) r.reagents = r.reagents.map(([id, q]) => [id, id === h.qty[0] ? h.qty[1] : q]);
+    Object.assign(r, h.set);
     n++;
   }
   return n;
@@ -130,7 +153,21 @@ export function addExtras(rec, { sla, totems, cats, sparse, skills = [], wci }) 
   rec.tools = tools;
   const trained = applyTrainer(rec, sla);
   applyVendorRecipes(rec);
-  return { withTools, withSource, trained };
+  const hotfixed = applyHotfixes(rec);
+  const specs = applySpecs(rec, sla);
+  return { withTools, withSource, trained, hotfixed, specs };
+}
+
+// recipe.spec = the specialization spell a recipe needs (data/specs.json), and rec.specs = their names.
+export function applySpecs(rec, sla, specs = JSON.parse(readFileSync(new URL("../data/specs.json", import.meta.url), "utf8"))) {
+  const specOf = new Map(sla.map(r => [Number(r.ID), specs.recipes[r.Spell]]));
+  rec.specs = specs.specs;
+  let n = 0;
+  for (const p of rec.professions) for (const r of p.recipes) {
+    const sp = specOf.get(r.id);
+    if (sp) { r.spec = sp; n++; } else delete r.spec;
+  }
+  return n;
 }
 
 // Training cost + Forever learn skill per trainer recipe, and rank fees per profession.
