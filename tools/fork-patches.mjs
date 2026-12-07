@@ -137,8 +137,8 @@ const MIN_ITEM_SALES = 5, MIN_ITEM_HOURS = 3;`,
     replace: `pattern: 0, spec: 0, faction: 0,`,
   },
   {
-    // 5. Camp stations (fork-camp.js): a recipe that needs a Sewing Machine, Tanning Rack, Loom, … can't be used
-    //    before the skill to make that station, unless "Someone else puts down camp stations for me" is ticked.
+    // 5. Camp stations (fork-camp.js): with "Only camp stations I can make myself" ticked (off by default), a recipe
+    //    that needs a Sewing Machine, Tanning Rack, Loom, … can't be used before the skill to make that station.
     file: "leveling.js",
     marker: "fork-camp.js",
     find: `from "./fishing.js";

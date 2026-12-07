@@ -3,15 +3,15 @@
 // crafter makes with their own profession, and each has its own skill requirement (Sewing Machine: Leatherworking 300).
 // A recipe that needs one can't be crafted before you can make the station yourself, unless someone else puts one
 // down for you. campGate() raises such recipes' learn skill to the station's, once, right after recipes.json loads
-// (called from leveling.js and money.js through tools/fork-patches.mjs). "Someone else puts down camp stations for
-// me" (fork.js, saved as wff:campBorrow) turns it off.
+// (called from leveling.js and money.js through tools/fork-patches.mjs). Off by default: only "Only camp stations I
+// can make myself" (fork.js, saved as wff:campOwn) turns it on. Off, the author's ⚠ station warnings cover it.
 import { store } from "./common.js";
 
 // Stations that also stand in towns (any anvil works) or that anyone can light.
 const NOT_CAMP_ONLY = new Set(["Anvil", "Cooking Fire", "Forge"]);
 
 export function campGate(rec) {
-  if (store.get("campBorrow", false)) return 0;
+  if (!store.get("campOwn", false)) return 0;
   let n = 0;
   for (const p of rec.professions) {
     const camp = p.recipes.filter(r => r.cat === "Camping").map(r => [r.name.toLowerCase(), r.learn]);

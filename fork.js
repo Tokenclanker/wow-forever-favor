@@ -99,19 +99,20 @@ if (patternsSel && !document.getElementById("spec")) {
   });
 }
 
-// "Someone else puts down camp stations for me" (leveling + Money making): off = a recipe that needs a camp station
-// (Sewing Machine, Tanning Rack, Loom, …) waits for the skill to make that station yourself (fork-camp.js).
+// "Only camp stations I can make myself" (leveling + Money making), off by default: on = a recipe that needs a camp
+// station (Sewing Machine, Tanning Rack, Loom, …) waits for the skill to make that station yourself (fork-camp.js).
+// Off, those recipes stay in and the author's ⚠ station warnings show where they're needed.
 const campAnchor = document.getElementById("neutral")?.closest(".ctl") || document.getElementById("rare")?.closest(".ctl");
 if (campAnchor) {
   let on = false;
-  try { on = JSON.parse(localStorage.getItem("wff:campBorrow") || "false"); } catch {}
+  try { on = JSON.parse(localStorage.getItem("wff:campOwn") || "false"); } catch {}
   const l = document.createElement("label");
   l.className = "chk";
-  l.title = "Off: recipes that need a Sewing Machine (300), Tanning Rack (140), Loom (300), … wait until you can make that station yourself.";
-  l.innerHTML = `<input type="checkbox" id="campBorrow"${on ? " checked" : ""}> Someone else puts down camp stations for me`;
+  l.title = "On: recipes that need a Sewing Machine (300), Tanning Rack (140), Loom (300), … wait until you can make that station yourself. Off: they're used, with a ⚠ station warning.";
+  l.innerHTML = `<input type="checkbox" id="campOwn"${on ? " checked" : ""}> Only camp stations I can make myself`;
   campAnchor.append(l);
   l.querySelector("input").addEventListener("change", e => {
-    try { localStorage.setItem("wff:campBorrow", JSON.stringify(e.target.checked)); } catch {}
+    try { localStorage.setItem("wff:campOwn", JSON.stringify(e.target.checked)); } catch {}
     location.reload(); // station skills are applied when recipes load
   });
 }
