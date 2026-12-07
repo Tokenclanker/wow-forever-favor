@@ -52,20 +52,32 @@ jobs:
           git config user.name "price-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           end=$(( $(date +%s) + MINUTES * 60 ))
-          first=1
+          first=1; fails=0; worst=0
           while :; do
+            # Fork fix: start every round from the live main. A run that waited in the queue starts from an old
+            # commit, and its price commit then can't be rebased over the newer ones (a data conflict that used to
+            # leave conflict markers in prices.json and stall every later round of the run).
+            git fetch -q origin main && git reset -q --hard origin/main || echo "::warning::could not update to origin/main"
             force=""; [ "$first" = 1 ] && [ "$EVENT" = push ] && force=1
-            FORCE=$force node scripts/fetch-prices.mjs || echo "::warning::fetch failed, trying again next round"
+            if FORCE=$force node scripts/fetch-prices.mjs; then fails=0; else
+              fails=$((fails + 1)); [ "$fails" -gt "$worst" ] && worst=$fails
+              echo "::warning::fetch failed ($fails in a row), trying again next round"
+            fi
             first=0
             git add data/prices.json data/crate-ids.json data/sales.json data/trends.json
             if ! git diff --cached --quiet; then
               git commit -q -m "Update AH prices $(date -u +'%Y-%m-%d %H:%M')"
-              { git pull -q --rebase && git push -q; } || echo "::warning::push failed, will retry with the next snapshot"
+              { git pull -q --rebase origin main && git push -q origin HEAD:main; } || {
+                git rebase --abort 2>/dev/null || true
+                echo "::warning::push failed, will retry with the next snapshot"; }
             fi
             [ "$EVENT" = push ] && break
             [ "$(date +%s)" -lt "$end" ] || break
             sleep 600
           done
+          # Fork fix: a run with 3+ failed rounds in a row ends red (GitHub emails the owner), once per run; it kept
+          # retrying meanwhile, and the next run still starts.
+          if [ "$worst" -ge 3 ]; then echo "::error::fetch failed $worst rounds in a row during this run"; exit 1; fi
       - name: Save snapshot
         if: ${{ !cancelled() && steps.fetch.outputs.scanned == 'true' }}
         uses: actions/cache/save@v4
