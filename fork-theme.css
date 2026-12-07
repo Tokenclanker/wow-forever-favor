@@ -1,0 +1,128 @@
+/* Fork-only theme (Tokenclanker/wow-forever-favor): "tooltip".
+   Panels are drawn like the game's item tooltip: a navy box with a thin silver frame and an inner hairline,
+   yellow titles, green for gains, red for losses, item names in their quality colour.
+   Loaded after style.css (and money.css) on every page; it only overrides tokens and the decorative parts of
+   style.css, so the author's layout and class names stay untouched and the daily sync can't conflict with it.
+   The <link> is added to the author's pages by tools/sync-upstream.sh. */
+
+:root {
+  --font: "Alegreya Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --display: var(--font);
+  --radius: 5px; --radius-sm: 4px;
+  --shadow: none; --shadow-lift: none;
+
+  /* light: the same tooltip, printed on pale steel */
+  --bg: #e6eaf2; --bg-glow: transparent;
+  --surface: #fafbfd; --surface-2: #eff2f8; --surface-3: #e1e6ef;
+  --line: #d2d8e4; --line-strong: #8a93a8;
+  --frame: #8a93a8; --frame-in: #e1e6ef;
+  --text: #0e1530; --muted: #46506b; --faint: #59637c;
+  --title: #6b5000;
+  --accent: #7d5c00; --accent-2: #9a7200; --accent-soft: #f6ecc6; --warn-soft: #f6ecc6; --on-accent: #ffffff;
+  --link: #0a58a8;
+  --good: #187322; --good-soft: #dcf0dc; --bad: #b3261c; --bad-soft: #f8e0dc;
+  --gold: #7d5c00; --silver: #545e70; --copper: #964c1a;
+  --alliance: #1f5fb8; --horde: #b3261c; --epic: #7a2fc0;
+  --q-u: #187322; --q-r: #0a58a8; --q-e: #7a2fc0;
+  --header-bg: #0e1530; --header-text: #f1f3f8; --header-muted: #aab2c5; --header-line: rgba(241, 243, 248, .16);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #090f26;
+    --surface: #10183a; --surface-2: #162047; --surface-3: #1d2855;
+    --line: #27315b; --line-strong: #7a8399;
+    --frame: #7a8399; --frame-in: #222c52;
+    --text: #f1f3f8; --muted: #b4bccd; --faint: #959db2;
+    --title: #ffd100;
+    --accent: #ffd100; --accent-2: #ffe466; --accent-soft: #1f2a5c; --warn-soft: #2b2816; --on-accent: #10183a;
+    --link: #79c7ff;
+    --good: #45e045; --good-soft: #11301c; --bad: #ff6457; --bad-soft: #3b1624;
+    --gold: #ffd24a; --silver: #c9ced8; --copper: #f0a868;
+    --alliance: #6aa5ff; --horde: #ff6b5e; --epic: #c27dff;
+    --q-u: #45e045; --q-r: #4aa3ff; --q-e: #c27dff;
+    --header-bg: #060b1d; --header-line: rgba(241, 243, 248, .14);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #090f26;
+  --surface: #10183a; --surface-2: #162047; --surface-3: #1d2855;
+  --line: #27315b; --line-strong: #7a8399;
+  --frame: #7a8399; --frame-in: #222c52;
+  --text: #f1f3f8; --muted: #b4bccd; --faint: #959db2;
+  --title: #ffd100;
+  --accent: #ffd100; --accent-2: #ffe466; --accent-soft: #1f2a5c; --warn-soft: #2b2816; --on-accent: #10183a;
+  --link: #79c7ff;
+  --good: #45e045; --good-soft: #11301c; --bad: #ff6457; --bad-soft: #3b1624;
+  --gold: #ffd24a; --silver: #c9ced8; --copper: #f0a868;
+  --alliance: #6aa5ff; --horde: #ff6b5e; --epic: #c27dff;
+  --q-u: #45e045; --q-r: #4aa3ff; --q-e: #c27dff;
+  --header-bg: #060b1d; --header-line: rgba(241, 243, 248, .14);
+}
+
+/* base */
+/* Alegreya Sans has short lowercase letters; size it to the x-height the author's px sizes were picked for (Inter). */
+body { background: var(--bg); font-feature-settings: "tnum" 1, "lnum" 1; font-size-adjust: .53; }
+a { color: var(--link); }
+a:hover { color: var(--text); }
+b, strong { font-weight: 700; }
+
+/* the tooltip frame: silver outline, then a hairline just inside it */
+.panel, .hero, details.explain, .tool, .rt-stop {
+  border: 1px solid var(--frame);
+  box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px var(--frame-in);
+}
+.hero { background: var(--surface); }
+.hero::before { display: none; }
+.tool:hover { transform: none; box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px var(--accent); }
+
+/* titles: yellow like a tooltip's name line */
+h1, .panel h2, h2.sec, details.explain > summary, .rt-head h3, .tool b, .foot b { font-family: var(--font); color: var(--title); letter-spacing: 0; }
+h1 { font-weight: 800; }
+.panel h2, h2.sec, details.explain > summary { font-weight: 700; }
+.hero-val { font-weight: 800; letter-spacing: 0; }
+
+/* labels in sentence case: no tracked-out capitals */
+.eyebrow, .ctl > label[for], .ctl legend, .ctl .lbl, th, .facts dt, .facts .k, details.explain h3, .foot h2,
+.brand-name small, .mm-detail h3 {
+  text-transform: none; letter-spacing: 0;
+}
+.eyebrow { font-size: 13px; font-weight: 500; }
+.intro .eyebrow { color: var(--muted); }
+.ctl > label[for], .ctl legend, .ctl .lbl, .facts dt, .facts .k, .mm-detail h3, details.explain h3 { font-size: 12.5px; font-weight: 700; }
+th { font-size: 12px; font-weight: 700; }
+.foot h2 { font-size: 12px; }
+@media (max-width: 760px) {
+  table.cards td[data-label]::before { text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+}
+
+/* header: flat, with a thin silver rule */
+.top { box-shadow: none; border-bottom: 1px solid var(--header-line); }
+.top::after { display: none; }
+.brand svg { background: #10183a; border: 1px solid #7a8399; border-radius: 4px; box-shadow: none; }
+.brand svg rect { fill: none; stroke: #ffd100; }
+.brand svg path { stroke: #ffd100; }
+.brand-name b { font-family: var(--font); font-size: 17px; font-weight: 800; }
+.brand-name small { font-size: 11px; font-weight: 500; }
+.tabs a::after { border-radius: 0; }
+.tabs a[aria-current="page"] { color: #ffd100; }
+.tabs a[aria-current="page"]::after { background: #ffd100; }
+.tabs a:hover::after { background: rgba(255, 209, 0, .35); }
+.top :focus-visible, .seg button:focus-visible { outline-color: #ffd100; }
+.seg { border-radius: var(--radius); }
+.seg button { border-radius: var(--radius-sm); }
+.seg button[aria-checked="true"][data-faction="alliance"], .seg button[aria-checked="true"][data-faction="horde"] { box-shadow: none; }
+
+/* controls: squarer, no pills */
+.pill, .chip { border-radius: var(--radius-sm); }
+.chk, .profs label { border-radius: var(--radius-sm); }
+.plan-sum .pick { background: var(--accent-soft); }
+.status::before { box-shadow: none; }
+
+/* coins: no faded unit letters */
+.g i, .s i, .c i { opacity: 1; }
+
+/* warnings keep a yellow tint; other highlights are plain raised navy */
+.station-note, .tag.station, .mm-flag.warn { background: var(--warn-soft); }
+
+/* the empty sales note box */
+#salesnote:empty { display: none; }

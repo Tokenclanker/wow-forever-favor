@@ -127,10 +127,10 @@ function render() {
   const what = x => `${VERDICT[x.verdict](state.have).toLowerCase()}: ${state.qty} × ${esc(name(x.r.item))}`;
   $("#hero").innerHTML = top
     ? `<div class="hero-main"><div class="eyebrow">Biggest saving for ${state.qty} of an item${state.have ? ", with your own materials" : ""}</div>
-        <div class="hero-val">${gold(Math.round(top.save))} <span>saved if you ${VERDICT[top.verdict](state.have).toLowerCase()}</span></div>
+        <div class="hero-val"><b class="pos">+${gold(Math.round(top.save))}</b> <span>saved if you ${VERDICT[top.verdict](state.have).toLowerCase()}</span></div>
         <div class="hero-what">${link(top.r.item)}: buy ${unit(top.buyUnit)} each · craft ${unit(state.have ? top.ownUnit : top.craftUnit)} each${state.have ? " (your materials' sale value)" : ""}</div></div>
        <div class="hero-alt"><div class="eyebrow">Next</div>${all.filter(x => x.save != null).slice(1, 5).map(x =>
-        `<div class="alt"><span>${esc(name(x.r.item))}<small>${what(x)}</small></span><b class="pos">${gold(Math.round(x.save))}</b></div>`).join("") || `<div class="alt"><span>No others above your filter</span></div>`}</div>`
+        `<div class="alt"><span><span class="${qcls(x.r.item)}">${esc(name(x.r.item))}</span><small>${what(x)}</small></span><b class="pos">${gold(Math.round(x.save))}</b></div>`).join("") || `<div class="alt"><span>No others above your filter</span></div>`}</div>`
     : `<div class="hero-main"><div class="eyebrow">Craft or buy</div><div class="hero-val">Nothing <span>matches these settings</span></div>
         <div class="hero-what">Try another profession, "Show all", or untick "Only crafting materials".</div></div>`;
 

@@ -58,6 +58,8 @@ if ! grep -q '^ *REGION: us$' "$wf"; then
 fi
 node tools/apply-vendor-fix.mjs   # Blizzard's current vendor prices (data/vendor-fix.json) into recipes.json
 node tools/fork-patches.mjs || { echo "::error::A fork fix no longer applies to the author's new code (see above)"; git merge --abort; exit 1; }
+bash tools/apply-theme.sh || { echo "::error::tools/apply-theme.sh failed"; git merge --abort; exit 1; }   # fork-theme.css ("tooltip" look) on every page
+node scripts/stamp.mjs || { echo "::error::scripts/stamp.mjs failed"; git merge --abort; exit 1; }   # new ?v= hashes for patched scripts and fork-theme.css
 git add -- index.html favor.html writs.html money.html scripts/fetch-prices.mjs data/recipes.json leveling.js money.js "$wf"
 
 # Anything still conflicted is a real clash with this fork's changes: stop and leave the fork as it was.
