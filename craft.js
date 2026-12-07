@@ -2,7 +2,7 @@
 // craft it, and if you already have the materials, are they worth more sold than the item costs to buy?
 // Prices: data/prices.json (order book on your faction's house, Blackwater optional); recipes: data/recipes.json;
 // "off the AH per day": data/sales.json.
-import { $, store, esc, gold, makeBook, buyCost, listed, minPrice, loadPrices, loadJson, ago, bindFaction, wh, salesStats, stockNote, RARE_STATIONS, stationNote, stationWhere } from "./common.js";
+import { $, store, esc, gold, makeBook, buyCost, listed, minPrice, loadPrices, loadJson, ago, bindFaction, wh, salesStats, marketTrend, stockNote, RARE_STATIONS, stationNote, stationWhere } from "./common.js";
 
 const AH_CUT = 0.95;
 const MAX_ROWS = 300;
@@ -18,7 +18,35 @@ const state = {
   q: "",
   open: new Set(),
 };
-let PRICES, REC, SALES, ITEMS, RECIPES, USED, specHidden = new Set();
+let PRICES, REC, SALES, TRENDS, ITEMS, RECIPES, USED, specHidden = new Set();
+
+// Market trends, as on Money making (same thresholds): data/trends.json from the price bot, sales.json as fallback.
+const FALLING = -0.05;   // price falling 5%+ a day
+const SUPPLY_UP = 0.5;   // 50%+ more units listed than 24 h ago
+const OVER_DAYS = 3;     // more than 3 days of supply listed
+const rate = n => !isFinite(n) ? "∞" : n >= 10 ? Math.round(n).toLocaleString("en-GB") : n >= 1 ? n.toFixed(1) : n > 0 ? n.toFixed(2) : "0";
+// Listings counted on your faction's house only (Blackwater left out, as on Money making), to match its sales and trends.
+let OWN_BOOK = null;
+function market(book, stats, id) {
+  const t = marketTrend(TRENDS, SALES, state.faction, id), n = listed(OWN_BOOK || book, id);
+  const perDay = stats.ok ? stats.stat(id).perDay : null;
+  const days = perDay == null ? null : perDay > 0 ? n / perDay : n > 0 ? Infinity : 0;
+  const flags = [];
+  if (t && t.perDay <= FALLING) flags.push(["price falling", `Down about ${Math.round(-t.perDay * 100)}% a day (${t.src})`]);
+  if (t?.supply != null && t.supply >= SUPPLY_UP) flags.push(["supply rising", `${Math.round(t.supply * 100)}% more listed than 24 h ago: others are making it too`]);
+  if (days != null && days > OVER_DAYS) flags.push(["oversupplied", `${days === Infinity ? "Nothing went off the AH" : rate(days) + " days of supply"} listed`]);
+  return { t, n, perDay, days, flags };
+}
+const arrow = t => !t || Math.abs(t.pct) < 0.1 ? ""
+  : ` <span class="cb-trend ${t.pct > 0 ? "up" : "down"}" title="${esc(t.src)}: ${t.pct > 0 ? "+" : ""}${Math.round(t.pct * 100)}%">${t.pct > 0 ? "▲" : "▼"}${Math.abs(Math.round(t.pct * 100))}%</span>`;
+const flagChips = m => m.flags.map(([t, why]) => ` <span class="cb-flag" title="${esc(why)}">${esc(t)}</span>`).join("");
+// "275 listed, 30% more than 24 h ago · ~12 off the AH per day · 23 days of supply · price ▲12%" (days only for what you'd sell)
+const marketLine = (m, sell = true) => [
+  `${m.n.toLocaleString("en-GB")} listed${m.t?.supply != null && Math.abs(m.t.supply) >= 0.1 ? `, ${Math.round(Math.abs(m.t.supply) * 100)}% ${m.t.supply > 0 ? "more" : "fewer"} than 24 h ago` : ""}`,
+  m.perDay != null && m.perDay > 0 ? `~${rate(m.perDay)} off the AH per day` : "",
+  sell && m.days != null && m.n ? `${rate(m.days)} day${m.days === 1 ? "" : "s"} of supply` : "",
+  m.t && Math.abs(m.t.pct) >= 0.01 ? `price ${m.t.pct > 0 ? "▲" : "▼"}${Math.abs(Math.round(m.t.pct * 100))}% (${esc(m.t.src)})` : "",
+].filter(Boolean).join(" · ");
 
 const name = id => ITEMS[id]?.n || `Item ${id}`;
 const qcls = id => `q-${ITEMS[id]?.q || "C"}`;
@@ -147,12 +175,11 @@ const unit = c => c == null ? `<span class="muted">not enough listed</span>` : g
 
 function detail(x, stats) {
   const book = makeBook(PRICES, state.faction, state.neutral);
-  const perDay = id => { const s = stats.ok ? stats.stat(id) : null; return s && s.units ? ` · ~${s.perDay < 10 ? s.perDay.toFixed(1) : Math.round(s.perDay)} off the AH per day` : ""; };
   const mats = x.parts.map(p => {
     const it = ITEMS[p.id] || {};
     const ah = minPrice(book, p.id);
-    const src = it.v ? `vendor ${gold(it.v)}` : ah ? `AH from ${gold(ah)}, ${listed(book, p.id)} listed` : `<span class="muted">not on your AH</span>`;
-    return `<li>${p.need} × ${link(p.id)} (${p.n} per craft): ${src}${perDay(p.id)}. Buying them: ${p.cost == null ? `<span class="muted">not enough listed</span>` : gold(p.cost)}; yours are worth ${gold(Math.round(p.own))}${it.v ? " (vendor price)" : " sold"}.</li>`;
+    const src = it.v ? `vendor ${gold(it.v)}` : ah ? `AH from ${gold(ah)} · ${marketLine(market(book, stats, p.id), false)}` : `<span class="muted">not on your AH</span>`;
+    return `<li>${p.need} × ${link(p.id)} (${p.n} per craft): ${src}. Buying them: ${p.cost == null ? `<span class="muted">not enough listed</span>` : gold(p.cost)}; yours are worth ${gold(Math.round(p.own))}${it.v ? " (vendor price)" : " sold"}.</li>`;
   }).join("");
   const r = x.r, pat = x.pat;
   const perItem = x.verdict === "craft" && x.save > 0 ? x.save / state.qty : 0;
@@ -164,7 +191,8 @@ function detail(x, stats) {
     ${spec}${r.needs ? `<p><b>${EVERYWHERE.has(r.needs) ? "" : "⚠ "}Crafting station: ${esc(r.needs)}</b> · ${EVERYWHERE.has(r.needs) ? esc(stationWhere(r.needs)) : campWhere(book, r.needs)}</p>` : ""}${patLine}
     <p>${esc(r.prof)} ${r.learn} · makes ${x.out} per craft, so ${state.qty} take${x.crafts === 1 ? "s" : ""} ${x.crafts} craft${x.crafts === 1 ? "" : "s"}${x.made > state.qty ? ` (${x.made} made)` : ""}.</p>
     <ul>${mats}</ul>
-    <p>Buying ${state.qty} × ${link(r.item)}: ${x.buy == null ? `only ${listed(book, r.item)} listed` : gold(x.buy)}${perDay(r.item)}.</p>
+    <p>Buying ${state.qty} × ${link(r.item)}: ${x.buy == null ? `only ${listed(book, r.item)} listed` : gold(x.buy)}. On your AH: ${marketLine(x.m)}.</p>
+    ${x.m.flags.length ? `<ul class="cb-flags">${x.m.flags.map(([t, why]) => `<li><b>${esc(t)}</b>: ${esc(why)}${t === "price falling" ? (x.verdict === "buy" ? ". Buying a bit later may be cheaper" : ". Crafted ones you sell may fetch less tomorrow") : ""}.</li>`).join("")}</ul>` : ""}
   </td></tr>`;
 }
 
@@ -204,12 +232,15 @@ function render() {
   $("#sortHead").textContent = (SORTS[state.sort] || SORTS.save).head;
   $("#specNote").innerHTML = specHidden.size ? `${specHidden.size} item${specHidden.size === 1 ? " needs" : "s need"} a specialization (Armorsmith, Tribal Leatherworking, …), so ${specHidden.size === 1 ? "it's" : "they're"} hidden until you pick yours on <a href="money.html">Money making</a> or the leveling page.` : "";
   for (const th of document.querySelectorAll("table.cb th[data-sort]")) th.setAttribute("aria-sort", th.dataset.sort === state.sort ? (state.sort === "name" || state.sort === "buy" || state.sort === "craft" ? "ascending" : "descending") : "none");
+  const book = makeBook(PRICES, state.faction, state.neutral);
+  OWN_BOOK = state.neutral ? makeBook(PRICES, state.faction, false) : book;
   $("#rows").innerHTML = all.slice(0, MAX_ROWS).map(x => {
     const open = state.open.has(x.key);
+    x.m = market(book, stats, x.r.item);
     return `<tr class="row${open ? " open" : ""}" data-key="${x.key}" tabindex="0" aria-expanded="${open}">
       <td class="c-name"><div class="crate"><span class="caret" aria-hidden="true">▸</span><div><b>${link(x.r.item)}</b>${gateTag(x.r, x.pat)}${stationChip(x.r.needs)}<div class="meta">${[esc(x.r.prof), x.out > 1 ? `makes ${x.out}` : "",
-        x.pat ? `<span class="pat-txt" title="Learned from a pattern">${x.pat.unknown ? "pattern: no price" : "pattern " + gold(x.pat.cost, { short: true })}</span>` : ""].filter(Boolean).join(" · ")}</div></div></div></td>
-      <td class="num c-buy" data-label="Buy">${unit(x.buyUnit)}</td>
+        x.pat ? `<span class="pat-txt" title="Learned from a pattern">${x.pat.unknown ? "pattern: no price" : "pattern " + gold(x.pat.cost, { short: true })}</span>` : ""].filter(Boolean).join(" · ")}${flagChips(x.m)}</div></div></div></td>
+      <td class="num c-buy" data-label="Buy">${unit(x.buyUnit)}${arrow(x.m.t)}</td>
       <td class="num c-craft" data-label="Craft">${unit(x.craftUnit)}</td>
       <td class="num c-own" data-label="Mats sell for">${gold(Math.round(x.ownUnit))}</td>
       <td class="c-best">${verdictHtml(x)}</td>
@@ -258,15 +289,19 @@ const status = () => { $("#status").innerHTML = `Prices updated <b>${ago(PRICES.
 async function refresh() {
   try {
     const p = await loadPrices();
-    if (p.updated !== PRICES?.updated) { PRICES = p; SALES = await loadJson("data/sales.json?t=" + Date.now()).catch(() => SALES); render(); }
+    if (p.updated !== PRICES?.updated) {
+      PRICES = p;
+      [SALES, TRENDS] = await Promise.all([loadJson("data/sales.json?t=" + Date.now()).catch(() => SALES), loadJson("data/trends.json?t=" + Date.now()).catch(() => TRENDS)]);
+      render();
+    }
   } catch { /* keep what we have */ }
   if (PRICES) status();
 }
 
 async function load() {
   try {
-    const [p, rec, sales] = await Promise.all([loadPrices(), loadJson("data/recipes.json"), loadJson("data/sales.json?t=" + Date.now()).catch(() => null)]);
-    PRICES = p; REC = rec; SALES = sales; ITEMS = rec.items;
+    const [p, rec, sales, trends] = await Promise.all([loadPrices(), loadJson("data/recipes.json"), loadJson("data/sales.json?t=" + Date.now()).catch(() => null), loadJson("data/trends.json?t=" + Date.now()).catch(() => null)]);
+    PRICES = p; REC = rec; SALES = sales; TRENDS = trends; ITEMS = rec.items;
     RECIPES = rec.professions.flatMap(pr => pr.recipes.map(r => ({ ...r, prof: pr.name })));
     USED = new Set(RECIPES.flatMap(r => (r.reagents || []).map(([id]) => +id)));
     status();

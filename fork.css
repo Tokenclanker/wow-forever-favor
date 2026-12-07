@@ -49,3 +49,9 @@ table.cb-top td.c-rank { color: var(--faint); width: 2em; }
 .alt .q-U { color: var(--q-u); } .alt .q-R { color: var(--q-r); } .alt .q-E { color: var(--q-e); }
 .hero-val b.pos { font-weight: inherit; }
 #specNote:empty { display: none; }
+/* Craft or buy: market trends, as on Money making */
+.cb-trend { font-size: 10.5px; font-weight: 700; margin-left: 5px; white-space: nowrap; }
+.cb-trend.up { color: var(--good); } .cb-trend.down { color: var(--bad); }
+.cb-flag { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 4px; padding: 0 6px; white-space: nowrap; margin-left: 4px;
+  color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: var(--warn-soft, var(--accent-soft)); }
+table.cb tr.detail ul.cb-flags { list-style: none; padding: 0; }
