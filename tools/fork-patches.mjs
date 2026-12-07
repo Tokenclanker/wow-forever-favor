@@ -174,6 +174,15 @@ import { campGate } from "./fork-camp.js"; // fork: camp stations
     REC = rec; ITEMS = REC.items; FISH = fish;
 `,
   },
+  {
+    // 6. "Prices updated" shows Blizzard's auction snapshot time (the oldest of the houses' Last-Modified), not the
+    //    moment the bot downloaded it, which can be 10-40 minutes later.
+    file: "scripts/fetch-prices.mjs",
+    marker: "fork: snapshot time",
+    find: `  const out = { updated: new Date().toISOString(), region: REGION.toUpperCase(),`,
+    replace: `  const snapT = Object.values(factions).map(f => Date.parse(f.lastModified)).filter(Number.isFinite); // fork: snapshot time
+  const out = { updated: new Date(snapT.length ? Math.min(...snapT) : Date.now()).toISOString(), region: REGION.toUpperCase(),`,
+  },
 ];
 
 let applied = 0, failed = 0;
