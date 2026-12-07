@@ -130,7 +130,7 @@ function render() {
         <div class="hero-val"><b class="pos">+${gold(Math.round(top.save))}</b> <span>saved if you ${VERDICT[top.verdict](state.have).toLowerCase()}</span></div>
         <div class="hero-what">${link(top.r.item)}: buy ${unit(top.buyUnit)} each · craft ${unit(state.have ? top.ownUnit : top.craftUnit)} each${state.have ? " (your materials' sale value)" : ""}</div></div>
        <div class="hero-alt"><div class="eyebrow">Next</div>${all.filter(x => x.save != null).slice(1, 5).map(x =>
-        `<div class="alt"><span><span class="${qcls(x.r.item)}">${esc(name(x.r.item))}</span><small>${what(x)}</small></span><b class="pos">${gold(Math.round(x.save))}</b></div>`).join("") || `<div class="alt"><span>No others above your filter</span></div>`}</div>`
+        `<div class="alt"><span><span class="${qcls(x.r.item)}">${esc(name(x.r.item))}</span><small>${what(x)}</small></span><b class="pos">+${gold(Math.round(x.save))}</b></div>`).join("") || `<div class="alt"><span>No others above your filter</span></div>`}</div>`
     : `<div class="hero-main"><div class="eyebrow">Craft or buy</div><div class="hero-val">Nothing <span>matches these settings</span></div>
         <div class="hero-what">Try another profession, "Show all", or untick "Only crafting materials".</div></div>`;
 
@@ -145,7 +145,7 @@ function render() {
       <td class="c-name"><b>${link(x.r.item)}</b> <small class="muted">${esc(x.r.prof)}${x.out > 1 ? ` · makes ${x.out}` : ""}</small></td>
       <td class="num c-buy" data-label="Buy">${unit(x.buyUnit)}</td>
       <td class="num c-craft" data-label="${state.have ? "Mats sell for" : "Craft"}">${unit(state.have ? x.ownUnit : x.craftUnit)}</td>
-      <td class="num pf"><span class="pos">${gold(Math.round(x.save))}</span></td></tr>`).join("")
+      <td class="num pf"><span class="pos">+${gold(Math.round(x.save))}</span></td></tr>`).join("")
     || `<tr><td colspan="5" class="empty">Nothing is cheaper to buy than to craft with these settings.</td></tr>`;
   $("#topBuyCraftHead").textContent = state.have ? "Your materials sell for (each)" : "Craft each";
   $("#sortHead").textContent = (SORTS[state.sort] || SORTS.save).head;
@@ -158,7 +158,7 @@ function render() {
       <td class="num c-craft" data-label="Craft">${unit(x.craftUnit)}</td>
       <td class="num c-own" data-label="Mats sell for">${gold(Math.round(x.ownUnit))}</td>
       <td class="c-best">${verdictHtml(x)}</td>
-      <td class="num pf">${x.save == null ? `<span class="muted">—</span>` : `<span class="pos">${gold(Math.round(x.save))}</span>`}</td>
+      <td class="num pf">${x.save == null ? `<span class="muted">—</span>` : `<span class="pos">+${gold(Math.round(x.save))}</span>`}</td>
     </tr>${open ? detail(x, stats) : ""}`;
   }).join("")
     + (all.length > MAX_ROWS ? `<tr><td colspan="6" class="empty">Showing the first ${MAX_ROWS} of ${all.length}. Pick a profession or search to narrow it down.</td></tr>` : "")

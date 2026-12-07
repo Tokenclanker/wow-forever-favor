@@ -18,7 +18,7 @@
   --frame: #8a93a8; --frame-in: #e1e6ef;
   --text: #0e1530; --muted: #46506b; --faint: #59637c;
   --title: #6b5000;
-  --accent: #7d5c00; --accent-2: #9a7200; --accent-soft: #f6ecc6; --warn-soft: #f6ecc6; --on-accent: #ffffff;
+  --accent: #7d5c00; --accent-2: #9a7200; --accent-soft: #e2e8f5; --warn-soft: #f6ecc6; --on-accent: #ffffff;
   --link: #0a58a8;
   --good: #187322; --good-soft: #dcf0dc; --bad: #b3261c; --bad-soft: #f8e0dc;
   --gold: #7d5c00; --silver: #545e70; --copper: #964c1a;
@@ -123,6 +123,10 @@ th { font-size: 12px; font-weight: 700; }
 
 /* warnings keep a yellow tint; other highlights are plain raised navy */
 .station-note, .tag.station, .mm-flag.warn { background: var(--warn-soft); }
+
+/* skill-up colours (orange / yellow) dark enough to read on the light panels */
+:root:not([data-theme="dark"]) .o { color: #9e4a00; } :root:not([data-theme="dark"]) .y { color: #776000; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .o { color: #d97f1f; } :root:not([data-theme="light"]) .y { color: #e0b800; } }
 
 /* the empty sales note box */
 #salesnote:empty { display: none; }
