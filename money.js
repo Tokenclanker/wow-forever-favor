@@ -90,8 +90,8 @@ function patternCost(book, r) {
 // A red tag on crafts that need a quest first: a specialization (Armorsmith, Gnomish Engineer, ...) or a
 // quest-reward pattern nobody sells on the AH. Shown only; the list doesn't filter them.
 function gateText(r, pat) {
-  if (r.spec) { const n = REC.specs?.[r.spec]?.name || "a specialization"; return { short: `${n} only`.toUpperCase(), long: `Needs the ${n} specialization, learned from a quest chain` }; }
-  if (r.src?.k === "quest" && (!pat || pat.unknown)) return { short: "QUEST", long: `The pattern is a reward from the quest "${r.src.quest}"` };
+  if (r.spec) { const n = REC.specs?.[r.spec]?.name || "a specialization"; return { short: `${n} only` /* fork: sentence case */, long: `Needs the ${n} specialization, learned from a quest chain` }; }
+  if (r.src?.k === "quest" && (!pat || pat.unknown)) return { short: "Quest", long: `The pattern is a reward from the quest "${r.src.quest}"` };
   return null;
 }
 const gateTag = (r, pat) => (g => g ? ` <span class="tag gate" title="${esc(g.long)}">⚠ ${esc(g.short)}</span>` : "")(gateText(r, pat));

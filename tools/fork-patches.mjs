@@ -183,6 +183,20 @@ import { campGate } from "./fork-camp.js"; // fork: camp stations
     replace: `  const snapT = Object.values(factions).map(f => Date.parse(f.lastModified)).filter(Number.isFinite); // fork: snapshot time
   const out = { updated: new Date(snapT.length ? Math.min(...snapT) : Date.now()).toISOString(), region: REGION.toUpperCase(),`,
   },
+  {
+    // 7. The red "… only" / "QUEST" tags in sentence case, like the rest of the fork's theme (fork-theme.css) and
+    //    the same tags on Craft or buy.
+    file: "money.js",
+    marker: "fork: sentence case",
+    find: `return { short: \`\${n} only\`.toUpperCase(),`,
+    replace: `return { short: \`\${n} only\` /* fork: sentence case */,`,
+  },
+  {
+    file: "money.js",
+    marker: `short: "Quest"`,
+    find: `return { short: "QUEST",`,
+    replace: `return { short: "Quest",`,
+  },
 ];
 
 let applied = 0, failed = 0;

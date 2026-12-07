@@ -48,3 +48,4 @@ table.cb-top td.c-rank { color: var(--faint); width: 2em; }
 }
 .alt .q-U { color: var(--q-u); } .alt .q-R { color: var(--q-r); } .alt .q-E { color: var(--q-e); }
 .hero-val b.pos { font-weight: inherit; }
+#specNote:empty { display: none; }

@@ -130,3 +130,4 @@ th { font-size: 12px; font-weight: 700; }
 
 /* the empty sales note box */
 #salesnote:empty { display: none; }
+.tag.gate { letter-spacing: 0; }
