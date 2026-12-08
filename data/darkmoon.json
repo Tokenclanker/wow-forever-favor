@@ -1,0 +1,313 @@
+{
+  "source": "Wowhead Forever, Darkmoon Faire event overview guide (read 2026-12-08); item ids checked against Wowhead Forever tooltips",
+  "url": "https://www.wowhead.com/forever/guide/darkmoon-faire-event-overview-guide",
+  "note": "Fork-only (Tokenclanker/wow-forever-favor), by hand. rep = Darkmoon Faire reputation counted from Neutral 0 (Friendly 0 = 3000). A tier is offered while rep < cutoff; every turn-in gives 100 reputation. Ticket counts and levels are per tier.",
+  "repPerTurnin": 100,
+  "tiers": {
+    "1": {
+      "tickets": 1,
+      "level": 1,
+      "cutoff": 500
+    },
+    "2": {
+      "tickets": 4,
+      "level": 10,
+      "cutoff": 1100
+    },
+    "3": {
+      "tickets": 8,
+      "level": 20,
+      "cutoff": 1700
+    },
+    "4": {
+      "tickets": 12,
+      "level": 30,
+      "cutoff": 2500
+    },
+    "5": {
+      "tickets": 20,
+      "level": 40,
+      "cutoff": 8999
+    }
+  },
+  "cutoffNote": "Cutoffs from the guide: Tier 1 stops at 500/3000 Neutral, Tier 2 at 1100, Tier 3 at 1700, Tier 4 at 2500, Tier 5 at 5999/6000 Friendly. A comment on the guide (unconfirmed) says Tier 1 actually stops between 350 and 450, and Tier 2 between 950 and 1050.",
+  "npcs": {
+    "Yebb Neblegear": {
+      "what": "Animal parts",
+      "elwynn": "40.2, 69.5",
+      "mulgore": "37.5, 39.6"
+    },
+    "Kerri Hicks": {
+      "what": "Blacksmithing items",
+      "elwynn": "40.5, 69.9",
+      "mulgore": "37.8, 38.9"
+    },
+    "Rinling": {
+      "what": "Engineering items",
+      "elwynn": "41.7, 70.7",
+      "mulgore": "37.1, 37.2"
+    },
+    "Chronos": {
+      "what": "Leatherworking items",
+      "elwynn": "41.5, 68.9",
+      "mulgore": "37.2, 37.7"
+    },
+    "Gelvas Grimegate": {
+      "what": "Spends tickets",
+      "elwynn": "41.5, 68.9",
+      "mulgore": "37.3, 37.7"
+    }
+  },
+  "turnins": [
+    {
+      "tier": 1,
+      "npc": "Yebb Neblegear",
+      "quest": "Small Furry Paws",
+      "item": 5134,
+      "name": "Small Furry Paw",
+      "qty": 5
+    },
+    {
+      "tier": 2,
+      "npc": "Yebb Neblegear",
+      "quest": "Torn Bear Pelts",
+      "item": 11407,
+      "name": "Torn Bear Pelt",
+      "qty": 5
+    },
+    {
+      "tier": 3,
+      "npc": "Yebb Neblegear",
+      "quest": "Soft Bushy Tails",
+      "item": 4582,
+      "name": "Soft Bushy Tail",
+      "qty": 5
+    },
+    {
+      "tier": 4,
+      "npc": "Yebb Neblegear",
+      "quest": "Vibrant Plumes",
+      "item": 5117,
+      "name": "Vibrant Plume",
+      "qty": 5
+    },
+    {
+      "tier": 5,
+      "npc": "Yebb Neblegear",
+      "quest": "More Bat Eyes",
+      "item": 11404,
+      "name": "Evil Bat Eye",
+      "qty": 10
+    },
+    {
+      "tier": 5,
+      "npc": "Yebb Neblegear",
+      "quest": "More Glowing Scorpid Blood",
+      "item": 19933,
+      "name": "Glowing Scorpid Blood",
+      "qty": 10
+    },
+    {
+      "tier": 1,
+      "npc": "Kerri Hicks",
+      "quest": "Coarse Weightstone",
+      "item": 3240,
+      "name": "Coarse Weightstone",
+      "qty": 10
+    },
+    {
+      "tier": 2,
+      "npc": "Kerri Hicks",
+      "quest": "Heavy Grinding Stone",
+      "item": 3486,
+      "name": "Heavy Grinding Stone",
+      "qty": 7
+    },
+    {
+      "tier": 3,
+      "npc": "Kerri Hicks",
+      "quest": "Green Iron Bracers",
+      "item": 3835,
+      "name": "Green Iron Bracers",
+      "qty": 3
+    },
+    {
+      "tier": 4,
+      "npc": "Kerri Hicks",
+      "quest": "Big Black Mace",
+      "item": 7945,
+      "name": "Big Black Mace",
+      "qty": 1
+    },
+    {
+      "tier": 5,
+      "npc": "Kerri Hicks",
+      "quest": "More Dense Grinding Stones",
+      "item": 12644,
+      "name": "Dense Grinding Stone",
+      "qty": 8
+    },
+    {
+      "tier": 1,
+      "npc": "Rinling",
+      "quest": "Copper Modulator",
+      "item": 4363,
+      "name": "Copper Modulator",
+      "qty": 5
+    },
+    {
+      "tier": 2,
+      "npc": "Rinling",
+      "quest": "Whirring Bronze Gizmo",
+      "item": 4375,
+      "name": "Whirring Bronze Gizmo",
+      "qty": 7
+    },
+    {
+      "tier": 3,
+      "npc": "Rinling",
+      "quest": "Green Fireworks",
+      "item": 9313,
+      "name": "Green Firework",
+      "qty": 36,
+      "tip": "Holiday fireworks vendors sell Green Fireworks for 20c during the Midsummer Fire Festival and the Harvest Festival (Warcraft Wiki)."
+    },
+    {
+      "tier": 4,
+      "npc": "Rinling",
+      "quest": "Mechanical Repair Kits",
+      "item": 11590,
+      "name": "Mechanical Repair Kit",
+      "qty": 6
+    },
+    {
+      "tier": 5,
+      "npc": "Rinling",
+      "quest": "More Thorium Widgets",
+      "item": 15994,
+      "name": "Thorium Widget",
+      "qty": 6
+    },
+    {
+      "tier": 1,
+      "npc": "Chronos",
+      "quest": "Carnival Boots",
+      "item": 2309,
+      "name": "Embossed Leather Boots",
+      "qty": 3
+    },
+    {
+      "tier": 2,
+      "npc": "Chronos",
+      "quest": "Carnival Jerkins",
+      "item": 2314,
+      "name": "Toughened Leather Armor",
+      "qty": 3
+    },
+    {
+      "tier": 3,
+      "npc": "Chronos",
+      "quest": "The World's Largest Gnome!",
+      "item": 5739,
+      "name": "Barbaric Harness",
+      "qty": 3
+    },
+    {
+      "tier": 4,
+      "npc": "Chronos",
+      "quest": "Crocolisk Boy and the Bearded Murloc",
+      "item": 8185,
+      "name": "Turtle Scale Leggings",
+      "qty": 1
+    },
+    {
+      "tier": 5,
+      "npc": "Chronos",
+      "quest": "More Armor Kits",
+      "item": 15564,
+      "name": "Rugged Armor Kit",
+      "qty": 8
+    }
+  ],
+  "prizes": [
+    {
+      "tickets": 5,
+      "name": "Darkmoon Flower",
+      "level": 6
+    },
+    {
+      "tickets": 5,
+      "name": "Minor Darkmoon Prize",
+      "level": 15
+    },
+    {
+      "tickets": 10,
+      "name": "Last Month's Mutton",
+      "level": 25
+    },
+    {
+      "tickets": 12,
+      "name": "Lesser Darkmoon Prize",
+      "level": 30
+    },
+    {
+      "tickets": 40,
+      "name": "Greater Darkmoon Prize",
+      "level": 45
+    },
+    {
+      "tickets": 50,
+      "name": "Darkmoon Storage Box",
+      "level": 6,
+      "note": "14-slot bag, one per character"
+    },
+    {
+      "tickets": 50,
+      "name": "Last Year's Mutton",
+      "level": 45
+    },
+    {
+      "tickets": 1200,
+      "name": "Amulet of the Darkmoon",
+      "level": 55
+    },
+    {
+      "tickets": 1200,
+      "name": "Orb of the Darkmoon",
+      "level": 55
+    }
+  ],
+  "schedule": [
+    {
+      "zone": "Elwynn Forest",
+      "from": "2026-11-09",
+      "to": "2026-11-15"
+    },
+    {
+      "zone": "Mulgore",
+      "from": "2026-12-07",
+      "to": "2026-12-13"
+    },
+    {
+      "zone": "Elwynn Forest",
+      "from": "2027-01-04",
+      "to": "2027-01-10"
+    },
+    {
+      "zone": "Mulgore",
+      "from": "2027-02-08",
+      "to": "2027-02-14"
+    },
+    {
+      "zone": "Elwynn Forest",
+      "from": "2027-03-08",
+      "to": "2027-03-14"
+    },
+    {
+      "zone": "Mulgore",
+      "from": "2027-04-05",
+      "to": "2027-04-11"
+    }
+  ],
+  "tipSource": "https://warcraft.wiki.gg/wiki/Green_Firework"
+}

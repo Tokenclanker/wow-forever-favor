@@ -197,6 +197,16 @@ import { campGate } from "./fork-camp.js"; // fork: camp stations
     find: `return { short: "QUEST",`,
     replace: `return { short: "Quest",`,
   },
+  {
+    // 8. The price bot also scans the Darkmoon Faire turn-in items (the animal parts aren't in recipes.json).
+    file: "scripts/fetch-prices.mjs",
+    marker: "fork: Darkmoon Faire",
+    find: `  const wanted = new Set([...crateItems, ...Object.keys(recipes.items).map(Number), ...Object.keys(fishing.items).map(Number), ...WRIT_ITEM_IDS]);
+`,
+    replace: `  const wanted = new Set([...crateItems, ...Object.keys(recipes.items).map(Number), ...Object.keys(fishing.items).map(Number), ...WRIT_ITEM_IDS]);
+  try { for (const t of JSON.parse(await readFile(new URL("../data/darkmoon.json", import.meta.url), "utf8")).turnins) wanted.add(t.item); } catch { /* no list */ } // fork: Darkmoon Faire turn-ins
+`,
+  },
 ];
 
 let applied = 0, failed = 0;

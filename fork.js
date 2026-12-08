@@ -11,7 +11,7 @@ css.href = "fork.css";
 document.head.append(css);
 
 // Fork-only pages in the header tabs and footer tool list of every page.
-for (const [page, label] of [["disenchant.html", "Disenchanting"], ["craft.html", "Craft or buy"]]) {
+for (const [page, label] of [["disenchant.html", "Disenchanting"], ["craft.html", "Craft or buy"], ["darkmoon.html", "Darkmoon Faire"]]) {
   for (const nav of document.querySelectorAll("nav.tabs, .site-foot nav ul")) {
     if (nav.querySelector(`a[href="${page}"]`)) continue;
     const a = Object.assign(document.createElement("a"), { href: page, textContent: label });
@@ -19,8 +19,8 @@ for (const [page, label] of [["disenchant.html", "Disenchanting"], ["craft.html"
   }
 }
 
-// Shorter header tab labels so all six tabs fit (the footer and page titles keep the full names).
-const SHORT = { "Profession leveling": "Leveling", "Craftsman's Writs": "Writs" };
+// Shorter header tab labels so all seven tabs fit (the footer and page titles keep the full names).
+const SHORT = { "Profession leveling": "Leveling", "Craftsman's Writs": "Writs", "Darkmoon Faire": "Darkmoon" };
 for (const a of document.querySelectorAll("nav.tabs a")) if (SHORT[a.textContent.trim()]) a.textContent = SHORT[a.textContent.trim()];
 
 const faction = () => (document.body.dataset.faction === "alliance" ? "alliance" : "horde");

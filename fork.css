@@ -55,3 +55,17 @@ table.cb-top td.c-rank { color: var(--faint); width: 2em; }
 .cb-flag { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 4px; padding: 0 6px; white-space: nowrap; margin-left: 4px;
   color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: var(--warn-soft, var(--accent-soft)); }
 table.cb tr.detail ul.cb-flags { list-style: none; padding: 0; }
+/* Darkmoon Faire page */
+.dm-plan { margin: var(--sp-3, 12px) 0 0; padding-left: 1.4em; display: grid; gap: 6px; }
+.dm-plan + .hint { margin-top: 8px; }
+.dm-prizes { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; }
+.dm-prizes b { display: inline-block; min-width: 3.2em; color: var(--title, var(--accent)); }
+#goalN, #rep { margin-top: 6px; }
+table.dm tr.muted td { color: var(--faint); }
+@media (max-width: 760px) {
+  table.dm.cards tr { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "name name" "hand hand" "tix cost" "per per"; }
+  table.dm.cards td:nth-child(1) { grid-area: name; } table.dm.cards td:nth-child(2) { grid-area: hand; }
+  table.dm.cards td:nth-child(3) { grid-area: tix; } table.dm.cards td:nth-child(4) { grid-area: cost; } table.dm.cards td:nth-child(5) { grid-area: per; }
+}
+.dm-prizes li { display: flex; gap: 8px; align-items: baseline; } .dm-prizes small { white-space: nowrap; }
+.dm-shop { margin-top: 10px; } .dm-shop ul { margin: 6px 0 0; padding-left: 1.2em; columns: 2 280px; }

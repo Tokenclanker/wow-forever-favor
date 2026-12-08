@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Darkmoon Faire tickets · WoW Forever Market Tools</title>
+<meta name="description" content="The cheapest way to Darkmoon Prize Tickets in WoW Forever: every turn-in priced on the NA PvE (Normal) auction house, planned around the reputation cutoffs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='9' width='24' height='18' rx='2' fill='%23b8862f'/%3E%3Cpath d='M4 14h24M16 9v18' stroke='%23412c0c' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="fork-theme.css?v=2481adf1">
+<script>const whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>
+<script src="https://wow.zamimg.com/js/tooltips.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="./">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="9" width="24" height="18" rx="2"/><path d="M4 14h24M16 9v18"/></svg>
+      <span class="brand-name"><small>WoW Forever</small><b>Market Tools</b></span>
+    </a>
+    <nav class="tabs" aria-label="Tools"><a href="./">Profession leveling</a><a href="favor.html">Merchant's Favor</a><a href="writs.html">Craftsman's Writs</a><a href="money.html">Money making</a><a href="disenchant.html">Disenchanting</a><a href="craft.html">Craft or buy</a><a href="darkmoon.html" aria-current="page">Darkmoon Faire</a></nav>
+    <div class="seg" role="radiogroup" aria-label="Faction">
+      <button data-faction="alliance" role="radio">Alliance</button>
+      <button data-faction="horde" role="radio">Horde</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <section class="intro">
+    <span class="eyebrow">Darkmoon Prize Tickets</span>
+    <h1>Darkmoon Faire</h1>
+    <p class="lead">The cheapest way to the tickets you want: every repeatable turn-in priced on your auction house, buying the items or crafting them, planned around the reputation cutoffs that close the cheap tiers.</p>
+    <p id="sched"></p>
+    <div class="intro-meta">
+      <p class="status" id="status">Loading…</p>
+      <span class="pill" id="market">US · Normal</span>
+    </div>
+  </section>
+
+  <section class="hero" id="hero" aria-live="polite"></section>
+
+  <section class="panel settings" aria-label="Settings">
+    <div class="controls">
+      <div class="ctl">
+        <label for="goal">Tickets for</label>
+        <select id="goal"></select>
+        <input id="goalN" type="number" min="1" max="5000" step="1" inputmode="numeric" aria-label="How many tickets" hidden>
+      </div>
+      <div class="ctl">
+        <label for="have">Tickets you have</label>
+        <input id="have" type="number" min="0" max="5000" step="1" inputmode="numeric">
+      </div>
+      <div class="ctl">
+        <label for="level">Your level</label>
+        <input id="level" type="number" min="1" max="60" step="1" inputmode="numeric">
+      </div>
+      <div class="ctl">
+        <label for="standing">Darkmoon Faire reputation</label>
+        <select id="standing">
+          <option value="neutral">Neutral</option>
+          <option value="friendly">Friendly</option>
+        </select>
+        <input id="rep" type="number" min="0" max="5999" step="1" inputmode="numeric" aria-label="Reputation points">
+      </div>
+    </div>
+    <details class="more" data-remember="dm-more">
+      <summary>More options <small>which professions craft, Blackwater</small></summary>
+      <div class="controls">
+        <div class="ctl">
+          <span class="lbl">Craft turn-in items with (you or an alt)</span>
+          <label class="chk"><input data-prof="Blacksmithing" type="checkbox"> Blacksmithing</label>
+          <label class="chk"><input data-prof="Engineering" type="checkbox"> Engineering</label>
+          <label class="chk"><input data-prof="Leatherworking" type="checkbox"> Leatherworking</label>
+        </div>
+        <div class="ctl">
+          <span class="lbl">Also buy from</span>
+          <label class="chk"><input id="neutral" type="checkbox"> Blackwater AH (neutral)</label>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Every turn-in, cheapest per ticket first</h2>
+        <p>One hand-in of each quest at today's prices. Grey rows aren't open to you yet, or have closed at your reputation.</p>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table class="dm cards">
+        <thead><tr><th>Turn-in</th><th>Hand in</th><th class="num">Tickets</th><th class="num">Cost</th><th class="num">Per ticket</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><div><h2>What tickets buy</h2><p>From Gelvas Grimegate, next to Chronos.</p></div></div>
+    <ul class="dm-prizes" id="prizes"></ul>
+  </section>
+
+  <details class="explain notes">
+    <summary>How this works</summary>
+    <ul>
+      <li><b>Turn-ins:</b> four Faire NPCs take animal parts (Yebb Neblegear), Blacksmithing items (Kerri Hicks), Engineering items (Rinling) and Leatherworking items (Chronos), in five tiers worth 1, 4, 8, 12 and 20 tickets. They're repeatable, need no profession, and open at levels 1, 10, 20, 30 and 40.</li>
+      <li><b>Reputation cutoffs:</b> every turn-in gives 100 Darkmoon Faire reputation, and each tier stops once you reach its cutoff: Tier 1 at 500 Neutral, Tier 2 at 1100, Tier 3 at 1700, Tier 4 at 2500, Tier 5 at 5999 Friendly. So you get a limited number of turn-ins, and a cheap low tier uses one up for fewer tickets. The plan tries every mix of tiers that fits and keeps the cheapest that reaches your goal. (A comment on the guide says Tier 1 and 2 may stop a little earlier, around 350–450 and 950–1050; that's not confirmed.)</li>
+      <li><b>Cost:</b> buying the items on your faction's auction house, walking up from the cheapest listing, or crafting them from bought materials when that's cheaper (vendor materials at the vendor price). Crafting needs the profession, at the skill shown, on you or an alt: untick the ones you don't have under More options. Animal parts can also be farmed for free. The shopping list under the plan shows what to buy and the most to pay for each.</li>
+      <li><b>Tickets</b> are a currency in WoW Forever, not a bag item. Darkmoon Card decks aren't available yet.</li>
+      <li><b>Source:</b> <a href="https://www.wowhead.com/forever/guide/darkmoon-faire-event-overview-guide">Wowhead's Darkmoon Faire guide for WoW Forever</a> (read December 8, 2026). Prices are up to about an hour old.</li>
+    </ul>
+  </details>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap foot">
+    <div>
+      <b>WoW Forever Market Tools</b>
+      <p>Live NA PvE (Normal) auction house prices, turned into answers. World of Warcraft® and Blizzard Entertainment® are trademarks of Blizzard Entertainment, Inc. This fan site is not affiliated with or endorsed by Blizzard. Auction and item data from the Blizzard Battle.net API.</p>
+      <p id="updated"></p>
+    </div>
+    <nav aria-label="Tools (footer)">
+      <h2>Tools</h2>
+      <ul><li><a href="./">Profession leveling</a></li><li><a href="favor.html">Merchant's Favor</a></li><li><a href="writs.html">Craftsman's Writs</a></li><li><a href="money.html">Money making</a></li><li><a href="disenchant.html">Disenchanting</a></li><li><a href="craft.html">Craft or buy</a></li><li><a href="darkmoon.html">Darkmoon Faire</a></li></ul>
+    </nav>
+    <div>
+      <h2>Project</h2>
+      <ul><li><a href="https://github.com/AidVir/wow-forever-favor">Source on GitHub</a></li><li><a href="https://github.com/Tokenclanker/wow-forever-favor">This NA copy</a></li><li><a href="https://www.wowhead.com/forever">Wowhead Forever</a></li></ul>
+    </div>
+  </div>
+</footer>
+<script type="module" src="darkmoon.js?v=2026-12-08e"></script>
+<script type="module" src="fork.js"></script>
+</body>
+</html>
