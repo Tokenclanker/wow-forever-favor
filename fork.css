@@ -68,6 +68,8 @@ table.dm td.dm-best { background: var(--good-soft); box-shadow: inset 3px 0 0 va
 .dm-shop { margin-top: 10px; } .dm-shop ul { margin: 6px 0 0; padding-left: 1.2em; columns: 2 280px; }
 /* Craft or buy: the cheaper way highlighted (as on Darkmoon Faire), and the search at the top of the page */
 table.cb td.cb-win, table.dm td.dm-best { background: var(--good-soft); box-shadow: inset 3px 0 0 var(--good); }
-.cb-search { display: flex; flex-direction: column; gap: 6px; margin: var(--sp-5, 24px) 0 0; max-width: 560px; }
-.cb-search label { font-size: 13px; font-weight: 700; color: var(--muted); }
-.cb-search input { width: 100%; font-size: 17px; padding: 10px 12px; }
+.cb-search { display: flex; flex-direction: column; gap: 6px; flex: 0 1 320px; min-width: 220px; }
+.cb-search label { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.cb-search input { width: 100%; }
+.panel-head:has(.cb-search) { display: flex; gap: 16px 24px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
+.panel-head:has(.cb-search) > div:first-child { flex: 1 1 420px; }
