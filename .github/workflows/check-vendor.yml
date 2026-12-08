@@ -1,9 +1,9 @@
 name: Refresh vendor prices
 
-# Weekly and on demand: compares every tracked item's vendor sell price with Blizzard's current WoW Forever
-# item data, saves the corrections to data/vendor-fix.json and patches them into data/recipes.json (used by
-# the leveling planner and Money making). Commits only those two files. Given item ids, it only checks
-# those and saves nothing.
+# Weekly and on demand: compares every tracked item's vendor sell price, and the vendor buy price of items a
+# vendor sells (thread, vials, flux, …), with Blizzard's current WoW Forever item data, saves the corrections to
+# data/vendor-fix.json and patches them into data/recipes.json (used by every page that prices crafting), then
+# restamps the pages. Given item ids, it only checks those and saves nothing.
 on:
   schedule:
     - cron: "53 11 * * 1"   # Mondays 5:53 AM Central
@@ -33,11 +33,11 @@ jobs:
         run: node tools/check-vendor.mjs
       - name: Patch recipes.json
         if: ${{ inputs.ids == '' || inputs.ids == null }}
-        run: node tools/apply-vendor-fix.mjs
+        run: node tools/apply-vendor-fix.mjs && node scripts/stamp.mjs
       - name: Commit changes
         if: ${{ inputs.ids == '' || inputs.ids == null }}
         run: |
-          git add data/vendor-fix.json data/recipes.json
+          git add data/vendor-fix.json data/recipes.json index.html favor.html writs.html money.html
           git diff --cached --quiet && { echo "No vendor price changes."; exit 0; }
           git config user.name "vendor-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
