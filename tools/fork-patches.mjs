@@ -42,27 +42,6 @@ const PATCHES = [
     replace: `diffSnapshots(prevState[faction]?.[kind], d.snap[kind], kind === "auctions");`,
   },
   {
-    // 1b. Gear sales recorded before the relist fix include cancel-and-relist churn: the job drops them from
-    //     data/sales.json (items the disenchant scan has seen as non-commodity auctions, before RELIST_FIX).
-    //     Once those entries age out of the 7-day window this does nothing.
-    file: "scripts/fetch-prices.mjs",
-    marker: "RELIST_FIX",
-    find: `  sales.factions ||= {};
-  const cutoff = Date.now() - SALES_DAYS * 864e5;`,
-    replace: `  sales.factions ||= {};
-  const RELIST_FIX = "2026-11-29T19";
-  try {
-    const c = JSON.parse(await readFile(new URL("../data/de-items.json", import.meta.url), "utf8"));
-    const gear = new Set([...Object.keys(c.items || {}), ...(c.skip || []).map(String)]);
-    for (const f of Object.values(sales.factions)) for (const [item, h] of Object.entries(f.items || {})) {
-      if (!gear.has(item)) continue;
-      const kept = h.filter(([hr]) => hr >= RELIST_FIX);
-      if (kept.length) f.items[item] = kept; else delete f.items[item];
-    }
-  } catch { /* no gear list: keep the history */ }
-  const cutoff = Date.now() - SALES_DAYS * 864e5;`,
-  },
-  {
     // 2. Minimum sales history per item: no AH sales are planned for an item until at least MIN_ITEM_SALES
     //    units have sold, seen in at least MIN_ITEM_HOURS separate hours. Thinner markets are vendored.
     file: "leveling.js",

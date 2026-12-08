@@ -226,16 +226,6 @@ async function trackSales(factions) {
   const sales = existsSync(SALES) ? JSON.parse(await readFile(SALES, "utf8")) : {};
   sales.note = "Estimated units sold per item: listings that disappeared between hourly snapshots before they could expire (includes listings cancelled by their sellers). items: {id: [[hour, units, totalCopper]]}; hours = snapshot time covered.";
   sales.factions ||= {};
-  const RELIST_FIX = "2026-11-29T19";
-  try {
-    const c = JSON.parse(await readFile(new URL("../data/de-items.json", import.meta.url), "utf8"));
-    const gear = new Set([...Object.keys(c.items || {}), ...(c.skip || []).map(String)]);
-    for (const f of Object.values(sales.factions)) for (const [item, h] of Object.entries(f.items || {})) {
-      if (!gear.has(item)) continue;
-      const kept = h.filter(([hr]) => hr >= RELIST_FIX);
-      if (kept.length) f.items[item] = kept; else delete f.items[item];
-    }
-  } catch { /* no gear list: keep the history */ }
   const cutoff = Date.now() - SALES_DAYS * 864e5;
   const newState = {};
   for (const [faction, d] of Object.entries(factions)) {
