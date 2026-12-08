@@ -60,14 +60,18 @@ function buyN(book, id, n) {
 // What the pattern costs, for recipes learned from one (as on Money making): the cheaper of your auction house and
 // the vendor, unless the vendor or quest is the other faction's. { cost: null, unknown: true } = not for sale.
 const otherFaction = r => { const f = r.src?.faction; return !!f && f !== "Both" && f.toLowerCase() !== state.faction; };
+// A vendor that sells the pattern a few at a time (items[id].lim, e.g. Nergal's Devilsaur Gauntlets, 1 per ~2 h) is
+// camped, so the AH price counts when there is one; the vendor is then mentioned as the lucky alternative.
 function patternCost(book, r) {
   if (r.source !== "item") return null;
-  let best = null;
+  let ah = null, vendor = null;
   const vendorOk = !otherFaction(r);
   const ids = r.recipeItems?.length ? r.recipeItems : r.src?.item ? [r.src.item] : [];
-  const take = (cost, id, from) => { if (cost != null && (!best || cost < best.cost)) best = { cost, id, from }; };
-  for (const id of ids) { take(minPrice(book, id), id, "ah"); if (vendorOk) take(ITEMS[id]?.v ?? null, id, "vendor"); }
-  if (vendorOk && srcOk(r) && r.src.k === "vendor" && r.src.cost) take(r.src.cost, r.src.item ?? ids[0], "vendor"); // the vendor's price in the recipe data
+  const take = (b, cost, id, from) => (cost != null && (!b || cost < b.cost) ? { cost, id, from } : b);
+  for (const id of ids) { ah = take(ah, minPrice(book, id), id, "ah"); if (vendorOk) vendor = take(vendor, ITEMS[id]?.v ?? null, id, "vendor"); }
+  if (vendorOk && srcOk(r) && r.src.k === "vendor" && r.src.cost) vendor = take(vendor, r.src.cost, r.src.item ?? ids[0], "vendor"); // the vendor's price in the recipe data
+  const limited = vendor && ITEMS[vendor.id]?.lim;
+  const best = limited && ah ? { ...ah, limitedVendor: vendor } : !ah ? vendor : !vendor ? ah : vendor.cost < ah.cost ? vendor : ah;
   return best || { cost: null, unknown: true, ids };
 }
 // The recipe's source (vendor, quest, drop) is trusted only when it names the recipe's own pattern item, or the
@@ -175,7 +179,7 @@ function detail(x, stats) {
   const perItem = x.verdict === "craft" && x.save > 0 ? x.save / state.qty : 0;
   const patLine = !pat ? "" : `<p>${pat.unknown
     ? `Pattern: not on your AH or at a vendor you can use: ${patternWhere(r)}${pat.ids?.length ? " · " + pat.ids.map(id => wh(id, ITEMS[id] ? name(id) : "the pattern")).join(", ") : ""}.`
-    : `${wh(pat.id, ITEMS[pat.id] ? name(pat.id) : "The pattern")} costs ${gold(pat.cost)} ${pat.from === "ah" ? `on your AH (${listed(book, pat.id)} listed)` : `from ${esc((srcOk(r) && r.src.npc) || "a vendor")}`}${r.src?.k === "vendor" && stockNote(ITEMS[r.src.item ?? pat.id]) ? ` · <span class="neg">the vendor has ${stockNote(ITEMS[r.src.item ?? pat.id])}</span>` : ""}. "Craft it" doesn't include it${perItem ? `: it pays back after ${Math.ceil(pat.cost / perItem)} crafted${Math.ceil(pat.cost / perItem) > state.qty ? `, <span class="neg">more than the ${state.qty} you're making</span>` : ""}` : ""}, unless you already know the recipe.`}</p>`;
+    : `${wh(pat.id, ITEMS[pat.id] ? name(pat.id) : "The pattern")} costs ${gold(pat.cost)} ${pat.from === "ah" ? `on your AH (${listed(book, pat.id)} listed)` : `from ${esc((srcOk(r) && r.src.npc) || "a vendor")}`}${pat.limitedVendor ? ` (${esc((srcOk(r) && r.src.npc) || "a vendor")} also sells it for ${gold(pat.limitedVendor.cost)}, but ${stockNote(ITEMS[pat.limitedVendor.id])})` : pat.from === "vendor" && stockNote(ITEMS[pat.id]) ? ` · <span class="neg">the vendor has ${stockNote(ITEMS[pat.id])}</span>` : ""}. "Craft it" doesn't include it${perItem ? `: it pays back after ${Math.ceil(pat.cost / perItem)} crafted${Math.ceil(pat.cost / perItem) > state.qty ? `, <span class="neg">more than the ${state.qty} you're making</span>` : ""}` : ""}, unless you already know the recipe.`}</p>`;
   const spec = r.spec ? `<p class="neg">Needs the ${esc(REC.specs?.[r.spec]?.name || "a specialization")} specialization (a quest chain).</p>` : "";
   return `<tr class="detail"><td colspan="4">
     ${spec}${r.needs ? `<p><b>${EVERYWHERE.has(r.needs) ? "" : "⚠ "}Crafting station: ${esc(r.needs)}</b> · ${EVERYWHERE.has(r.needs) ? esc(stationWhere(r.needs)) : campWhere(book, r.needs)}</p>` : ""}${patLine}

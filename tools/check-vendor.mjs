@@ -11,9 +11,12 @@ const tr = await fetch("https://oauth.battle.net/token", {
   body: "grant_type=client_credentials",
 });
 const TOKEN = (await tr.json()).access_token;
-const ITEMS = JSON.parse(readFileSync("data/recipes.json", "utf8")).items;
+const REC = JSON.parse(readFileSync("data/recipes.json", "utf8")), ITEMS = REC.items;
+// Patterns a vendor sells, with the price the recipe data gives (recipe.src.cost), by pattern item id.
+const SRC_COST = {};
+for (const p of REC.professions) for (const r of p.recipes) if (r.src?.k === "vendor" && r.src.item && r.src.cost) SRC_COST[r.src.item] = r.src.cost;
 const ALL = process.env.IDS?.trim() === "all";
-const ids = new Set(ALL ? Object.keys(ITEMS) : (process.env.IDS || "").split(/[ ,]+/).filter(Boolean));
+const ids = new Set(ALL ? [...Object.keys(ITEMS), ...Object.keys(SRC_COST)] : (process.env.IDS || "").split(/[ ,]+/).filter(Boolean));
 console.log(`Checking ${ids.size} items against ${NS}\n`);
 let diff = 0, buyDiff = 0;
 const fix = {}, buyFix = {};
@@ -23,11 +26,11 @@ for (const iid of ids) {
   const r = await fetch(`${HOST}/data/wow/item/${iid}?namespace=${NS}&locale=en_US`, { headers: { Authorization: `Bearer ${TOKEN}` } });
   const j = r.ok ? await r.json() : null;
   const api = j?.sell_price, ours = ITEMS[iid]?.s;
-  const flag = api == null ? `HTTP ${r.status}` : api !== ours ? "DIFFERENT" : "same";
+  const flag = api == null ? `HTTP ${r.status}` : !ITEMS[iid] ? "same" : api !== ours ? "DIFFERENT" : "same"; // a pattern only in recipe sources has no sell price of ours
   if (flag !== "same") diff++;
-  if (api != null && (api !== ours || prevFix[iid] != null)) fix[iid] = api;
+  if (ITEMS[iid] && api != null && (api !== ours || prevFix[iid] != null)) fix[iid] = api;
   // Buy price, only for items the data says a vendor sells (v); per unit when a vendor sells them in stacks.
-  const oursBuy = ITEMS[iid]?.v, qty = j?.purchase_quantity || 1;
+  const oursBuy = ITEMS[iid]?.v ?? SRC_COST[iid], qty = j?.purchase_quantity || 1;
   const apiBuy = j?.purchase_price ? Math.round(j.purchase_price / qty) : null;
   const buyFlag = oursBuy == null || apiBuy == null ? "" : apiBuy !== oursBuy ? "BUY DIFFERENT" : "";
   if (buyFlag) buyDiff++;
