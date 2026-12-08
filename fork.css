@@ -63,9 +63,13 @@ table.cb tr.detail ul.cb-flags { list-style: none; padding: 0; }
 #goalN, #rep { margin-top: 6px; }
 table.dm tr.muted td { color: var(--faint); }
 @media (max-width: 760px) {
-  table.dm.cards tr { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "name name" "hand hand" "tix cost" "per per"; }
+  table.dm.cards tr { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "name name" "hand hand" "buy craft" "tix per"; }
   table.dm.cards td:nth-child(1) { grid-area: name; } table.dm.cards td:nth-child(2) { grid-area: hand; }
-  table.dm.cards td:nth-child(3) { grid-area: tix; } table.dm.cards td:nth-child(4) { grid-area: cost; } table.dm.cards td:nth-child(5) { grid-area: per; }
+  table.dm.cards td:nth-child(3) { grid-area: tix; } table.dm.cards td:nth-child(4) { grid-area: buy; }
+  table.dm.cards td:nth-child(5) { grid-area: craft; } table.dm.cards td:nth-child(6) { grid-area: per; }
 }
-.dm-prizes li { display: flex; gap: 8px; align-items: baseline; } .dm-prizes small { white-space: nowrap; }
+.dm-prizes li { display: grid; grid-template-columns: 3.2em 1fr; align-items: baseline; }
+.dm-prizes small { display: block; font-size: 12.5px; }
+.dm-prizes b { min-width: 0; }
+table.dm td.dm-best { background: var(--good-soft); box-shadow: inset 3px 0 0 var(--good); }
 .dm-shop { margin-top: 10px; } .dm-shop ul { margin: 6px 0 0; padding-left: 1.2em; columns: 2 280px; }

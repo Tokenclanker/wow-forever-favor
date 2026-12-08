@@ -34,17 +34,24 @@ function walk(book, id, n) {
 }
 // Cost of n of an item, from the AH or (for a profession you ticked) crafted from bought materials: { cost, how, r }.
 // Turn-in items are priced on the AH only: the one with a vendor price (Green Firework) is a festival vendor's.
-function getN(book, id, n) {
-  let best = null;
-  const b = buyCost(book, id, n);
-  if (b != null) best = { cost: b, how: "buy" };
+// Both ways for n of an item: { buy: cost|null, craft: { cost, r, ok }|null } (ok = you ticked that profession).
+function bothN(book, id, n) {
+  const buy = buyCost(book, id, n);
+  let craft = null;
   for (const r of BY_ITEM.get(id) || []) {
-    if (!state.crafts.includes(r.prof)) continue;
     const crafts = Math.ceil(n / (r.qty || 1));
     let c = 0;
     for (const [rid, k] of r.reagents) { const x = buyN(book, rid, k * crafts); if (x == null) { c = null; break; } c += x; }
-    if (c != null && (!best || c < best.cost)) best = { cost: c, how: "craft", r };
+    const ok = state.crafts.includes(r.prof);
+    if (c != null && (!craft || (ok && !craft.ok) || (ok === craft.ok && c < craft.cost))) craft = { cost: c, r, ok };
   }
+  return { buy, craft };
+}
+function getN(book, id, n) {
+  const { buy, craft } = bothN(book, id, n);
+  let best = buy != null ? { cost: buy, how: "buy" } : null;
+  if (craft?.ok && (!best || craft.cost < best.cost)) best = { cost: craft.cost, how: "craft", r: craft.r };
+  if (best) best.alt = best.how === "buy" ? (craft ? { how: "craft", cost: craft.cost, r: craft.r, ok: craft.ok } : null) : buy != null ? { how: "buy", cost: buy } : null;
   return best;
 }
 
@@ -57,7 +64,7 @@ function priceTurnins(book, maxM) {
       cum.push(g ? g.cost : Infinity); how.push(g);
     }
     for (let m = 1; m <= maxM; m++) cum[m] = Math.max(cum[m], cum[m - 1]); // never cheaper to do more
-    return { ...t, tix: DM.tiers[t.tier].tickets, cum, how };
+    return { ...t, tix: DM.tiers[t.tier].tickets, cum, how, one: bothN(book, t.item, t.qty) };
   });
 }
 
@@ -139,7 +146,15 @@ function stepText(s, zone) {
   const how = !g ? "" : g.how === "craft"
     ? `craft them (needs ${esc(g.r.prof)} ${esc(g.r.learn)}${g.r.source === "item" ? ", recipe from a pattern" : ""}${g.r.qty > 1 ? `; ${g.r.qty} per craft` : ""}), materials ${gold(Math.round(g.cost))}`
     : `buy them, ${gold(Math.round(g.cost))}`;
-  return `<li><b>${s.k} × ${esc(o.quest)}</b> (Tier ${o.tier}) to ${esc(o.npc)}${zone && DM.npcs[o.npc]?.[zone] ? ` (${esc(DM.npcs[o.npc][zone])} in ${zone === "elwynn" ? "Elwynn Forest" : "Mulgore"})` : ""}: ${n} × ${link(o.item)}, ${how}. <span class="pos">+${plural(s.k * o.tix, "ticket")}</span></li>`;
+  const a = g?.alt, alt = !a ? "" : a.how === "buy" ? ` (buying them: ${gold(Math.round(a.cost))})`
+    : ` (crafting: ${gold(Math.round(a.cost))} in materials, needs ${esc(a.r.prof)} ${esc(a.r.learn)}${a.ok ? "" : ", not ticked"})`;
+  return `<li><b>${s.k} × ${esc(o.quest)}</b> (Tier ${o.tier}) to ${esc(o.npc)}${zone && DM.npcs[o.npc]?.[zone] ? ` (${esc(DM.npcs[o.npc][zone])} in ${zone === "elwynn" ? "Elwynn Forest" : "Mulgore"})` : ""}: ${n} × ${link(o.item)}, ${how}${alt}. <span class="pos">+${plural(s.k * o.tix, "ticket")}</span></li>`;
+}
+
+// The Craft cell: material cost, the skill needed, and whether the recipe comes from a pattern.
+function craftCell(c) {
+  if (!c) return `<span class="muted">—</span>`;
+  return `${gold(Math.round(c.cost))}<br><small class="muted">${esc(c.r.prof)} ${esc(c.r.learn)}${c.r.source === "item" ? ", pattern" : ""}${c.ok ? "" : " · not ticked"}</small>`;
 }
 
 function render() {
@@ -180,10 +195,11 @@ function render() {
       <td class="c-name" data-label="Turn-in"><b>${esc(o.quest)}</b> <small class="muted">Tier ${o.tier} · ${esc(o.npc)}</small>${why ? ` <span class="tag">${esc(why)}</span>` : ""}</td>
       <td data-label="Hand in">${o.qty} × ${link(o.item)}${o.tip ? `<br><small class="muted">${esc(o.tip)}</small>` : ""}</td>
       <td class="num" data-label="Tickets">${o.tix}</td>
-      <td class="num" data-label="Cost">${g ? `${gold(Math.round(g.cost))} <small class="muted">${g.how === "craft" ? `craft (needs ${esc(g.r.prof)} ${esc(g.r.learn)})` : "buy"}</small>` : `<span class="muted">not on your AH</span>`}</td>
+      <td class="num${g?.how === "buy" ? " dm-best" : ""}" data-label="Buy">${o.one.buy != null ? gold(Math.round(o.one.buy)) : `<span class="muted">not on your AH</span>`}</td>
+      <td class="num${g?.how === "craft" ? " dm-best" : ""}" data-label="Craft">${craftCell(o.one.craft)}</td>
       <td class="num" data-label="Per ticket">${g ? gold(Math.round(per)) : "—"}</td></tr>`).join("");
 
-  $("#prizes").innerHTML = DM.prizes.map(p => `<li><b>${p.tickets}</b> ${esc(p.name)} <small class="muted">level ${p.level}${p.note ? ` · ${esc(p.note)}` : ""}</small></li>`).join("");
+  $("#prizes").innerHTML = DM.prizes.map(p => `<li><b>${p.tickets}</b><span>${esc(p.name)}<small class="muted">level ${p.level}${p.note ? ` · ${esc(p.note)}` : ""}</small></span></li>`).join("");
   $("#status").textContent = `Prices updated ${ago(PRICES.updated)}`;
 }
 
