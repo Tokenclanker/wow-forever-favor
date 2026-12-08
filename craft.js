@@ -1,15 +1,13 @@
 // Craft or buy (fork-only page): for every craftable item on the auction house, is it cheaper to buy it or to
-// craft it, and if you already have the materials, are they worth more sold than the item costs to buy?
+// craft it from materials bought on the auction house?
 // Prices: data/prices.json (order book on your faction's house, Blackwater optional); recipes: data/recipes.json;
 // "off the AH per day": data/sales.json.
 import { $, store, esc, gold, makeBook, buyCost, listed, minPrice, loadPrices, loadJson, ago, bindFaction, wh, salesStats, marketTrend, stockNote, RARE_STATIONS, stationNote, stationWhere } from "./common.js";
 
-const AH_CUT = 0.95;
 const MAX_ROWS = 300;
 const state = {
   faction: store.get("faction", "horde"),
   neutral: store.get("neutral", false),
-  have: store.get("cb:have", false),     // true: I already have the materials
   prof: store.get("cb:prof", ""),
   mats: store.get("cb:matsOnly", false), // only items other recipes use (off: everything you can craft, food included)
   qty: store.get("cb:qty", 10),
@@ -102,14 +100,6 @@ function campWhere(book, n) {
   return `a camp station you place: ${esc(c.prof)} ${c.learn} makes it${bp ? ` from ${wh(bp[0], name(bp[0]))} (${gold(bp[1])} on your AH)` : ""}${own ? `, or buy one for ${gold(own)}` : ""}. Or use one someone puts down.`;
 }
 
-// What one unit you already own is worth: vendor-sold materials cost their vendor price to replace; anything else
-// what it sells for on your auction house (cheapest listing, −5% cut) or to a vendor, whichever is more.
-function ownValue(book, id) {
-  const it = ITEMS[id] || {};
-  if (it.v) return it.v;
-  const ah = minPrice(book, id);
-  return Math.max(ah ? ah * AH_CUT : 0, it.s || 0);
-}
 
 function rows() {
   const book = makeBook(PRICES, state.faction, state.neutral);
@@ -127,25 +117,25 @@ function rows() {
     if (r.spec && !specOk(r)) { if (!Number(mySpec[r.prof])) specHidden.add(r.item); continue; } // counted only where no specialization is picked
     const Q = state.qty, out = r.qty || 1, crafts = Math.ceil(Q / out), made = crafts * out;
     const buy = buyN(book, r.item, Q);
-    let mats = 0, own = 0, short = false;
+    let mats = 0, short = false;
     const parts = r.reagents.map(([id, n]) => {
-      const need = n * crafts, c = buyN(book, id, need), o = ownValue(book, id) * need;
+      const need = n * crafts, c = buyN(book, id, need);
       if (c == null) short = true;
-      mats += c || 0; own += o;
-      return { id, n, need, cost: c, own: o };
+      mats += c || 0;
+      return { id, n, need, cost: c };
     });
-    const craftUnit = short ? null : mats / made, ownUnit = own / made, buyUnit = buy == null ? null : buy / Q;
-    // The comparison: buying the item vs crafting it (materials bought, or the sale value of materials you have).
-    const craftCmp = state.have ? ownUnit : craftUnit;
+    const craftUnit = short ? null : mats / made, buyUnit = buy == null ? null : buy / Q;
+    // The comparison: buying the item vs crafting it from bought materials.
+    const craftCmp = craftUnit;
     if (buyUnit == null && craftCmp == null) continue;
     let verdict, save;
     if (craftCmp == null) { verdict = "buy"; save = null; }
     else if (buyUnit == null) { verdict = "craft"; save = null; }
     else if (buyUnit < craftCmp) { verdict = "buy"; save = (craftCmp - buyUnit) * Q; }
     else { verdict = "craft"; save = (buyUnit - craftCmp) * Q; }
-    const row = { key: `${r.id}`, r, out, crafts, made, buy, buyUnit, craftUnit, ownUnit, parts, short, verdict, save, pat: patternCost(book, r) };
+    const row = { key: `${r.id}`, r, out, crafts, made, buy, buyUnit, craftUnit, parts, short, verdict, save, pat: patternCost(book, r) };
     const prev = best.get(r.item);                             // several recipes for one item: keep the cheaper craft
-    if (!prev || (craftCmp ?? Infinity) < ((state.have ? prev.ownUnit : prev.craftUnit) ?? Infinity)) best.set(r.item, row);
+    if (!prev || (craftCmp ?? Infinity) < (prev.craftUnit ?? Infinity)) best.set(r.item, row);
   }
   for (const id of best.keys()) specHidden.delete(id);       // shown through another recipe
   const sort = SORTS[state.sort] || SORTS.save;
@@ -161,18 +151,16 @@ const SORTS = {
   name: { label: "Item name (A–Z)", head: "By item name", cmp: (a, b) => name(a.r.item).localeCompare(name(b.r.item)) },
   buy: { label: "Cheapest to buy", head: "Cheapest to buy first", cmp: (a, b) => last(a.buyUnit) - last(b.buyUnit) || bySave(a, b) },
   craft: { label: "Cheapest to craft", head: "Cheapest to craft first", cmp: (a, b) => last(a.craftUnit) - last(b.craftUnit) || bySave(a, b) },
-  own: { label: "Materials worth most", head: "Most valuable materials first", cmp: (a, b) => b.ownUnit - a.ownUnit || bySave(a, b) },
   verdict: { label: "Craft it first, then buy it", head: "Craft it first, then buy it", cmp: (a, b) => (a.verdict === b.verdict ? 0 : a.verdict === "craft" ? -1 : 1) || bySave(a, b) },
   prof: { label: "Profession", head: "By profession", cmp: (a, b) => a.r.prof.localeCompare(b.r.prof) || bySave(a, b) },
 };
 
 const VERDICT = {
-  buy: have => have ? "Sell the materials, buy it" : "Buy it",
+  buy: () => "Buy it",
   craft: () => "Craft it",
 };
-// The cheaper way is highlighted (as on the Darkmoon Faire page): buying, or crafting from bought materials; with
-// "I already have them", buying against what your materials sell for.
-const win = (x, col) => (x.verdict === "buy" ? col === "buy" : col === (state.have ? "own" : "craft")) ? " cb-win" : "";
+// The cheaper way is highlighted (as on the Darkmoon Faire page): buying, or crafting from bought materials.
+const win = (x, col) => x.verdict === col ? " cb-win" : "";
 const unit = c => c == null ? `<span class="muted">not enough listed</span>` : gold(Math.round(c));
 
 function detail(x, stats) {
@@ -181,7 +169,7 @@ function detail(x, stats) {
     const it = ITEMS[p.id] || {};
     const ah = minPrice(book, p.id);
     const src = it.v ? `vendor ${gold(it.v)}` : ah ? `AH from ${gold(ah)} · ${marketLine(market(book, stats, p.id), false)}` : `<span class="muted">not on your AH</span>`;
-    return `<li>${p.need} × ${link(p.id)} (${p.n} per craft): ${src}. Buying them: ${p.cost == null ? `<span class="muted">not enough listed</span>` : gold(p.cost)}; yours are worth ${gold(Math.round(p.own))}${it.v ? " (vendor price)" : " sold"}.</li>`;
+    return `<li>${p.need} × ${link(p.id)} (${p.n} per craft): ${src}. Buying them: ${p.cost == null ? `<span class="muted">not enough listed</span>` : gold(p.cost)}.</li>`;
   }).join("");
   const r = x.r, pat = x.pat;
   const perItem = x.verdict === "craft" && x.save > 0 ? x.save / state.qty : 0;
@@ -189,7 +177,7 @@ function detail(x, stats) {
     ? `Pattern: not on your AH or at a vendor you can use: ${patternWhere(r)}${pat.ids?.length ? " · " + pat.ids.map(id => wh(id, ITEMS[id] ? name(id) : "the pattern")).join(", ") : ""}.`
     : `${wh(pat.id, ITEMS[pat.id] ? name(pat.id) : "The pattern")} costs ${gold(pat.cost)} ${pat.from === "ah" ? `on your AH (${listed(book, pat.id)} listed)` : `from ${esc((srcOk(r) && r.src.npc) || "a vendor")}`}${r.src?.k === "vendor" && stockNote(ITEMS[r.src.item ?? pat.id]) ? ` · <span class="neg">the vendor has ${stockNote(ITEMS[r.src.item ?? pat.id])}</span>` : ""}. "Craft it" doesn't include it${perItem ? `: it pays back after ${Math.ceil(pat.cost / perItem)} crafted${Math.ceil(pat.cost / perItem) > state.qty ? `, <span class="neg">more than the ${state.qty} you're making</span>` : ""}` : ""}, unless you already know the recipe.`}</p>`;
   const spec = r.spec ? `<p class="neg">Needs the ${esc(REC.specs?.[r.spec]?.name || "a specialization")} specialization (a quest chain).</p>` : "";
-  return `<tr class="detail"><td colspan="5">
+  return `<tr class="detail"><td colspan="4">
     ${spec}${r.needs ? `<p><b>${EVERYWHERE.has(r.needs) ? "" : "⚠ "}Crafting station: ${esc(r.needs)}</b> · ${EVERYWHERE.has(r.needs) ? esc(stationWhere(r.needs)) : campWhere(book, r.needs)}</p>` : ""}${patLine}
     <p>${esc(r.prof)} ${r.learn} · makes ${x.out} per craft, so ${state.qty} take${x.crafts === 1 ? "s" : ""} ${x.crafts} craft${x.crafts === 1 ? "" : "s"}${x.made > state.qty ? ` (${x.made} made)` : ""}.</p>
     <ul>${mats}</ul>
@@ -205,11 +193,11 @@ function render() {
   const stats = salesStats(SALES, [state.faction]);
   const all = rows();
   const top = all.find(x => x.save != null);
-  const what = x => `${VERDICT[x.verdict](state.have).toLowerCase()}: ${state.qty} × ${esc(name(x.r.item))}`;
+  const what = x => `${VERDICT[x.verdict]().toLowerCase()}: ${state.qty} × ${esc(name(x.r.item))}`;
   $("#hero").innerHTML = top
-    ? `<div class="hero-main"><div class="eyebrow">Biggest saving for ${state.qty} of an item${state.have ? ", with your own materials" : ""}</div>
-        <div class="hero-val"><b class="pos">+${gold(Math.round(top.save))}</b> <span>saved if you ${VERDICT[top.verdict](state.have).toLowerCase()}</span></div>
-        <div class="hero-what">${link(top.r.item)}: buy ${unit(top.buyUnit)} each · craft ${unit(state.have ? top.ownUnit : top.craftUnit)} each${state.have ? " (your materials' sale value)" : ""}${top.verdict === "craft" && top.pat && top.save > 0 ? (pb => ` · ${top.pat.unknown ? "pattern: no price" : `pattern ${gold(top.pat.cost)}, pays back after ${pb} crafted${pb > state.qty ? ` <span class="neg">(more than ${state.qty})</span>` : ""}`}, if you don't know it yet`)(top.pat.unknown ? 0 : Math.ceil(top.pat.cost / (top.save / state.qty))) : ""}</div></div>
+    ? `<div class="hero-main"><div class="eyebrow">Biggest saving for ${state.qty} of an item</div>
+        <div class="hero-val"><b class="pos">+${gold(Math.round(top.save))}</b> <span>saved if you ${VERDICT[top.verdict]().toLowerCase()}</span></div>
+        <div class="hero-what">${link(top.r.item)}: buy ${unit(top.buyUnit)} each · craft ${unit(top.craftUnit)} each${top.verdict === "craft" && top.pat && top.save > 0 ? (pb => ` · ${top.pat.unknown ? "pattern: no price" : `pattern ${gold(top.pat.cost)}, pays back after ${pb} crafted${pb > state.qty ? ` <span class="neg">(more than ${state.qty})</span>` : ""}`}, if you don't know it yet`)(top.pat.unknown ? 0 : Math.ceil(top.pat.cost / (top.save / state.qty))) : ""}</div></div>
        <div class="hero-alt"><div class="eyebrow">Next</div>${all.filter(x => x.save != null).slice(1, 5).map(x =>
         `<div class="alt"><span><span class="${qcls(x.r.item)}">${esc(name(x.r.item))}</span><small>${what(x)}</small></span><b class="pos">+${gold(Math.round(x.save))}</b></div>`).join("") || `<div class="alt"><span>No others above your filter</span></div>`}</div>`
     : all.length ? `<div class="hero-main"><div class="eyebrow">Craft or buy</div><div class="hero-val">No comparison <span>for these</span></div>
@@ -230,12 +218,11 @@ function render() {
         x.pat ? `<span class="pat-txt" title="Learned from a pattern">${x.pat.unknown ? "pattern: no price" : "pattern " + gold(x.pat.cost, { short: true })}</span>` : ""].filter(Boolean).join(" · ")}${flagChips(x.m)}</div></div></div></td>
       <td class="num c-buy${win(x, "buy")}" data-label="Buy">${unit(x.buyUnit)}${arrow(x.m.t)}</td>
       <td class="num c-craft${win(x, "craft")}" data-label="Craft">${unit(x.craftUnit)}</td>
-      <td class="num c-own${win(x, "own")}" data-label="Mats sell for">${gold(Math.round(x.ownUnit))}</td>
       <td class="num pf">${x.save == null ? `<span class="muted">—</span>` : `<span class="pos">+${gold(Math.round(x.save))}</span>`}</td>
     </tr>${open ? detail(x, stats) : ""}`;
   }).join("")
-    + (all.length > MAX_ROWS ? `<tr><td colspan="5" class="empty">Showing the first ${MAX_ROWS} of ${all.length}. Pick a profession or search to narrow it down.</td></tr>` : "")
-    || `<tr><td colspan="5" class="empty">Nothing matches these settings.</td></tr>`;
+    + (all.length > MAX_ROWS ? `<tr><td colspan="4" class="empty">Showing the first ${MAX_ROWS} of ${all.length}. Pick a profession or search to narrow it down.</td></tr>` : "")
+    || `<tr><td colspan="4" class="empty">Nothing matches these settings.</td></tr>`;
 }
 
 function bind() {
@@ -245,8 +232,6 @@ function bind() {
   pf.innerHTML = `<option value="">All professions</option>` + profs.map(p => `<option>${esc(p)}</option>`).join("");
   pf.value = state.prof; if (pf.value !== state.prof) state.prof = "";
   pf.onchange = () => { state.prof = pf.value; store.set("cb:prof", state.prof); render(); };
-  const hv = $("#have"); hv.value = state.have ? "have" : "buy";
-  hv.onchange = () => { state.have = hv.value === "have"; store.set("cb:have", state.have); render(); };
   const qt = $("#qty"); qt.value = state.qty;
   qt.oninput = () => { if (!qt.value) return; state.qty = Math.max(1, Math.min(1000, qt.value | 0)); store.set("cb:qty", state.qty); render(); };
   const mn = $("#min"); mn.value = String(state.min); if (mn.value !== String(state.min)) { state.min = 100; mn.value = "100"; }

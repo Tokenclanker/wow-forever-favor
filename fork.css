@@ -29,11 +29,10 @@ table.de tr.detail td { color: var(--muted); font-size: var(--fs-sm, 0.9em); }
 table.cb tr.detail td { color: var(--muted); font-size: var(--fs-sm, 0.9em); }
 table.cb tr.detail ul { margin: var(--sp-2, 8px) 0; padding-left: 1.2em; }
 @media (max-width: 760px) {
-  table.cb tr.row { grid-template-columns: 1fr auto; grid-template-areas: "name pf" "buy buy" "craft craft" "own own"; }
+  table.cb tr.row { grid-template-columns: 1fr auto; grid-template-areas: "name pf" "buy buy" "craft craft"; }
   table.cb .c-name { grid-area: name; } table.cb .pf { grid-area: pf; }
   table.cb .c-buy { grid-area: buy; padding-left: 20px; font-size: 13.5px; }
   table.cb .c-craft { grid-area: craft; padding-left: 20px; font-size: 13.5px; }
-  table.cb .c-own { grid-area: own; padding-left: 20px; font-size: 13.5px; }
 }
 table.cb th[data-sort] { cursor: pointer; user-select: none; }
 table.cb th[data-sort]:hover, table.cb th[data-sort]:focus-visible { color: var(--accent); }

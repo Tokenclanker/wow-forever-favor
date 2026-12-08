@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Craft or buy · WoW Forever Market Tools</title>
-<meta name="description" content="Is it cheaper to craft an item or buy it on the WoW Forever NA PvE (Normal) auction house, and are your materials worth more sold?">
+<meta name="description" content="Is it cheaper to craft an item or buy it on the WoW Forever NA PvE (Normal) auction house,">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='9' width='24' height='18' rx='2' fill='%23b8862f'/%3E%3Cpath d='M4 14h24M16 9v18' stroke='%23412c0c' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,7 +34,7 @@
   <section class="intro">
     <span class="eyebrow">Buy it, or make it yourself</span>
     <h1>Craft or buy</h1>
-    <p class="lead">For everything you can craft that's also on the auction house (gear, potions, food, materials): is it cheaper to buy, or to craft from materials? Already have the materials? See whether they're worth more sold than the item costs to buy.</p>
+    <p class="lead">For everything you can craft that's also on the auction house (gear, potions, food, materials): is it cheaper to buy, or to craft from materials?</p>
     <div class="intro-meta">
       <p class="status" id="status">Loading…</p>
       <span class="pill" id="market">US · Normal</span>
@@ -45,13 +45,6 @@
 
   <section class="panel settings" aria-label="Settings">
     <div class="controls">
-      <div class="ctl">
-        <label for="have">My materials</label>
-        <select id="have">
-          <option value="buy">I'd buy them on the AH</option>
-          <option value="have">I already have them</option>
-        </select>
-      </div>
       <div class="ctl">
         <label for="prof">Profession</label>
         <select id="prof"></select>
@@ -104,7 +97,7 @@
     </div>
     <div class="table-scroll sticky">
       <table class="cb cards">
-        <thead><tr><th data-sort="name">Item</th><th class="num" data-sort="buy">Buy each</th><th class="num" data-sort="craft">Craft each (buying the materials)</th><th class="num" data-sort="own">Your materials sell for (each)</th><th class="num" data-sort="save">Saves</th></tr></thead>
+        <thead><tr><th data-sort="name">Item</th><th class="num" data-sort="buy">Buy each</th><th class="num" data-sort="craft">Craft each (buying the materials)</th><th class="num" data-sort="save">Saves</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -115,9 +108,8 @@
     <ul>
       <li><b>Buy each:</b> buying the amount you need on your faction's auction house, walking up from the cheapest listing (vendor price if a vendor sells it for less), divided by that amount.</li>
       <li><b>Craft each:</b> buying every material for enough crafts the same way, divided by what the crafts make. Some recipes make more than one (Cured Rugged Hide makes 2 per Refined Deeprock Salt in WoW Forever).</li>
-      <li><b>Your materials sell for:</b> what the materials would get you instead: the cheapest listing minus the 5% auction house cut, or the vendor price if that's more. Materials a vendor sells (thread, vials, flux…) count at their vendor price, since that's what replacing them costs.</li>
-      <li><b>The highlight:</b> with "I'd buy them", the cheaper of buying the item or buying the materials and crafting. With "I already have them", crafting is compared with selling your materials and buying the item: if the materials are worth more, sell them and buy it.</li>
-      <li><b>Selling lots at once</b> pushes the price down, and the "off the AH per day" figure in each row's details shows how fast an item moves (it counts cancelled listings too). Prices are up to about an hour old.</li>
+      <li><b>The highlight:</b> the cheaper of buying the item or buying the materials and crafting it.</li>
+      <li><b>Buying lots at once</b> walks up past the cheapest listings, and the "off the AH per day" figure in each row's details shows how fast an item moves (it counts cancelled listings too). Prices are up to about an hour old.</li>
       <li>Recipes that need a specialization only show when you've picked it under "My specializations" on the leveling page. Profession cooldowns (Refined Deeprock Salt, Mooncloth, transmutes) aren't recipes here; they show up as materials.</li>
       <li><b>Price history:</b> the ↗ next to an item opens its price history on wowauctions.net.</li>
     </ul>
@@ -141,7 +133,7 @@
     </div>
   </div>
 </footer>
-<script type="module" src="craft.js?v=2026-12-08a"></script>
+<script type="module" src="craft.js?v=2026-12-08b"></script>
 <script type="module" src="fork.js"></script>
 </body>
 </html>
