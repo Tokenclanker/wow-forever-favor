@@ -186,6 +186,26 @@ import { campGate } from "./fork-camp.js"; // fork: camp stations
   try { for (const t of JSON.parse(await readFile(new URL("../data/darkmoon.json", import.meta.url), "utf8")).turnins) wanted.add(t.item); } catch { /* no list */ } // fork: Darkmoon Faire turn-ins
 `,
   },
+  {
+    // 9. Money making hides crafts under 1s profit by default (the author's default is 0). A saved 0 (or the old 10)
+    //    moves to 1s once; after that whatever the player types is kept (mm:minProfitV3).
+    file: "money.js",
+    marker: "fork: 1s default",
+    find: `  minProfit: (v => v === 10 && !store.get("mm:minProfitV2", false) ? 0 : v)(num(store.get("mm:minProfit", 0), 0)),`,
+    replace: `  minProfit: (v => (v === 10 && !store.get("mm:minProfitV2", false)) || (v === 0 && !store.get("mm:minProfitV3", false)) ? 1 : v)(num(store.get("mm:minProfit", 1), 1)), // fork: 1s default`,
+  },
+  {
+    file: "money.js",
+    marker: `store.set("mm:minProfitV3", true)`,
+    find: `  $("#minprofit").oninput = e => store.set("mm:minProfitV2", true) || set(`,
+    replace: `  $("#minprofit").oninput = e => store.set("mm:minProfitV2", true) || store.set("mm:minProfitV3", true) || set(`,
+  },
+  {
+    file: "money.html",
+    marker: `id="minprofit" type="number" min="0" step="1" value="1"`,
+    find: `<input id="minprofit" type="number" min="0" step="1" value="0">`,
+    replace: `<input id="minprofit" type="number" min="0" step="1" value="1">`,
+  },
 ];
 
 let applied = 0, failed = 0;

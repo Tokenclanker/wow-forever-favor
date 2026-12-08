@@ -42,7 +42,7 @@ const state = {
   profs: (v => v && typeof v === "object" ? v : {})(store.get("mm:profs", {})), // name -> skill (missing = don't have it)
   share: (v => [0.1, 0.25, 0.5, 0.75, 1].includes(v) ? v : 0.5)(store.get("mm:share", 0.5)),
   // the default used to be 10s; an old saved 10 moves to 0 once
-  minProfit: (v => v === 10 && !store.get("mm:minProfitV2", false) ? 0 : v)(num(store.get("mm:minProfit", 0), 0)),
+  minProfit: (v => (v === 10 && !store.get("mm:minProfitV2", false)) || (v === 0 && !store.get("mm:minProfitV3", false)) ? 1 : v)(num(store.get("mm:minProfit", 1), 1)), // fork: 1s default
   minMargin: num(store.get("mm:minMargin", 5), 5),
   time: num(store.get("mm:time", 0), 0),
   minSales: num(store.get("mm:minSales", 5), 5),
@@ -575,7 +575,7 @@ function bind() {
   const set = (k, v, key = "mm:" + k) => { state[k] = v; store.set(key, v); render(); };
   $("#lookup").oninput = e => { state.lookup = e.target.value; store.set("mm:lookup", state.lookup); renderLookup(); };
   $("#share").onchange = e => set("share", Number(e.target.value));
-  $("#minprofit").oninput = e => store.set("mm:minProfitV2", true) || set("minProfit", Math.max(0, Number(e.target.value) || 0));
+  $("#minprofit").oninput = e => store.set("mm:minProfitV2", true) || store.set("mm:minProfitV3", true) || set("minProfit", Math.max(0, Number(e.target.value) || 0));
   $("#minmargin").oninput = e => set("minMargin", Math.max(0, Number(e.target.value) || 0));
   $("#time").oninput = e => set("time", Math.max(0, Number(e.target.value) || 0));
   $("#minsales").oninput = e => set("minSales", Math.max(0, Number(e.target.value) || 0));
