@@ -20,7 +20,7 @@ for (const [page, label] of [["craft.html", "Craft or buy"], ["darkmoon.html", "
 }
 
 // Shorter header tab labels so all six tabs fit (the footer and page titles keep the full names).
-const SHORT = { "Profession leveling": "Leveling", "Craftsman's Writs": "Writs", "Darkmoon Faire": "Darkmoon" };
+const SHORT = { "Profession leveling": "Leveling", "Craftsman's Writs": "Writs" };
 for (const a of document.querySelectorAll("nav.tabs a")) if (SHORT[a.textContent.trim()]) a.textContent = SHORT[a.textContent.trim()];
 
 const faction = () => (document.body.dataset.faction === "alliance" ? "alliance" : "horde");

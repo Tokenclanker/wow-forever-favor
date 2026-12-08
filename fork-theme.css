@@ -131,3 +131,8 @@ th { font-size: 12px; font-weight: 700; }
 /* the empty sales note box */
 #salesnote:empty { display: none; }
 .tag.gate { letter-spacing: 0; }
+/* Six full-length tabs ("Darkmoon Faire"): tighter on mid-size screens so they fit without scrolling. */
+@media (min-width: 761px) and (max-width: 1240px) {
+  .tabs a { padding: 0 8px; }
+  .tabs a::after { left: 8px; right: 8px; }
+}
