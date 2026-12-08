@@ -31,6 +31,10 @@
 </header>
 
 <main class="wrap" id="main">
+  <div class="cb-search">
+    <label for="search">Find an item</label>
+    <input id="search" type="search" placeholder="e.g. Cured Rugged Hide" autocomplete="off">
+  </div>
   <section class="intro">
     <span class="eyebrow">Buy it, or make it yourself</span>
     <h1>Craft or buy</h1>
@@ -64,10 +68,6 @@
         <label for="sort">Sort by</label>
         <select id="sort"></select>
       </div>
-      <div class="ctl">
-        <label for="search">Find an item</label>
-        <input id="search" type="search" placeholder="e.g. Cured Rugged Hide" autocomplete="off">
-      </div>
     </div>
     <details class="more" data-remember="cb-more">
       <summary>More options <small>savings filter, crafting materials only, Blackwater</small></summary>
@@ -94,32 +94,17 @@
     </details>
   </section>
 
-  <section class="panel" id="buyInstead">
-    <div class="panel-head">
-      <div>
-        <h2 id="topBuyHead">Top 10: buy it instead of crafting</h2>
-        <p id="topBuyNote"></p>
-      </div>
-    </div>
-    <div class="table-scroll">
-      <table class="cb-top cards">
-        <thead><tr><th class="num">#</th><th>Item</th><th class="num">Buy each</th><th class="num" id="topBuyCraftHead">Craft each</th><th class="num">Saves by buying</th></tr></thead>
-        <tbody id="topBuy"></tbody>
-      </table>
-    </div>
-  </section>
-
   <section class="panel">
     <div class="panel-head">
       <div>
         <h2 id="sortHead">Biggest savings first</h2>
         <p class="hint" id="specNote"></p>
-        <p>Prices per item, for the amount you need. Tap a column heading to sort by it, or a row for the materials.</p>
+        <p>Prices per item, for the amount you need; the cheaper way is highlighted. Tap a column heading to sort by it, or a row for the materials.</p>
       </div>
     </div>
     <div class="table-scroll sticky">
       <table class="cb cards">
-        <thead><tr><th data-sort="name">Item</th><th class="num" data-sort="buy">Buy each</th><th class="num" data-sort="craft">Craft each (buying the materials)</th><th class="num" data-sort="own">Your materials sell for (each)</th><th data-sort="verdict">Best</th><th class="num" data-sort="save">Saves</th></tr></thead>
+        <thead><tr><th data-sort="name">Item</th><th class="num" data-sort="buy">Buy each</th><th class="num" data-sort="craft">Craft each (buying the materials)</th><th class="num" data-sort="own">Your materials sell for (each)</th><th class="num" data-sort="save">Saves</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -131,7 +116,7 @@
       <li><b>Buy each:</b> buying the amount you need on your faction's auction house, walking up from the cheapest listing (vendor price if a vendor sells it for less), divided by that amount.</li>
       <li><b>Craft each:</b> buying every material for enough crafts the same way, divided by what the crafts make. Some recipes make more than one (Cured Rugged Hide makes 2 per Refined Deeprock Salt in WoW Forever).</li>
       <li><b>Your materials sell for:</b> what the materials would get you instead: the cheapest listing minus the 5% auction house cut, or the vendor price if that's more. Materials a vendor sells (thread, vials, flux…) count at their vendor price, since that's what replacing them costs.</li>
-      <li><b>Best:</b> with "I'd buy them", the cheaper of buying the item or buying the materials and crafting. With "I already have them", crafting is compared with selling your materials and buying the item: if the materials are worth more, sell them and buy it.</li>
+      <li><b>The highlight:</b> with "I'd buy them", the cheaper of buying the item or buying the materials and crafting. With "I already have them", crafting is compared with selling your materials and buying the item: if the materials are worth more, sell them and buy it.</li>
       <li><b>Selling lots at once</b> pushes the price down, and the "off the AH per day" figure in each row's details shows how fast an item moves (it counts cancelled listings too). Prices are up to about an hour old.</li>
       <li>Recipes that need a specialization only show when you've picked it under "My specializations" on the leveling page. Profession cooldowns (Refined Deeprock Salt, Mooncloth, transmutes) aren't recipes here; they show up as materials.</li>
       <li><b>Price history:</b> the ↗ next to an item opens its price history on wowauctions.net.</li>
@@ -156,7 +141,7 @@
     </div>
   </div>
 </footer>
-<script type="module" src="craft.js?v=2026-12-07k"></script>
+<script type="module" src="craft.js?v=2026-12-08a"></script>
 <script type="module" src="fork.js"></script>
 </body>
 </html>

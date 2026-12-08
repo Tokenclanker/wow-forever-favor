@@ -170,7 +170,9 @@ const VERDICT = {
   buy: have => have ? "Sell the materials, buy it" : "Buy it",
   craft: () => "Craft it",
 };
-const verdictHtml = x => `<span class="cb-v cb-${x.verdict}">${VERDICT[x.verdict](state.have)}</span>`;
+// The cheaper way is highlighted (as on the Darkmoon Faire page): buying, or crafting from bought materials; with
+// "I already have them", buying against what your materials sell for.
+const win = (x, col) => (x.verdict === "buy" ? col === "buy" : col === (state.have ? "own" : "craft")) ? " cb-win" : "";
 const unit = c => c == null ? `<span class="muted">not enough listed</span>` : gold(Math.round(c));
 
 function detail(x, stats) {
@@ -187,7 +189,7 @@ function detail(x, stats) {
     ? `Pattern: not on your AH or at a vendor you can use: ${patternWhere(r)}${pat.ids?.length ? " · " + pat.ids.map(id => wh(id, ITEMS[id] ? name(id) : "the pattern")).join(", ") : ""}.`
     : `${wh(pat.id, ITEMS[pat.id] ? name(pat.id) : "The pattern")} costs ${gold(pat.cost)} ${pat.from === "ah" ? `on your AH (${listed(book, pat.id)} listed)` : `from ${esc((srcOk(r) && r.src.npc) || "a vendor")}`}${r.src?.k === "vendor" && stockNote(ITEMS[r.src.item ?? pat.id]) ? ` · <span class="neg">the vendor has ${stockNote(ITEMS[r.src.item ?? pat.id])}</span>` : ""}. "Craft it" doesn't include it${perItem ? `: it pays back after ${Math.ceil(pat.cost / perItem)} crafted${Math.ceil(pat.cost / perItem) > state.qty ? `, <span class="neg">more than the ${state.qty} you're making</span>` : ""}` : ""}, unless you already know the recipe.`}</p>`;
   const spec = r.spec ? `<p class="neg">Needs the ${esc(REC.specs?.[r.spec]?.name || "a specialization")} specialization (a quest chain).</p>` : "";
-  return `<tr class="detail"><td colspan="6">
+  return `<tr class="detail"><td colspan="5">
     ${spec}${r.needs ? `<p><b>${EVERYWHERE.has(r.needs) ? "" : "⚠ "}Crafting station: ${esc(r.needs)}</b> · ${EVERYWHERE.has(r.needs) ? esc(stationWhere(r.needs)) : campWhere(book, r.needs)}</p>` : ""}${patLine}
     <p>${esc(r.prof)} ${r.learn} · makes ${x.out} per craft, so ${state.qty} take${x.crafts === 1 ? "s" : ""} ${x.crafts} craft${x.crafts === 1 ? "" : "s"}${x.made > state.qty ? ` (${x.made} made)` : ""}.</p>
     <ul>${mats}</ul>
@@ -215,20 +217,6 @@ function render() {
     : `<div class="hero-main"><div class="eyebrow">Craft or buy</div><div class="hero-val">Nothing <span>matches these settings</span></div>
         <div class="hero-what">Try another profession, "Show all", or untick "Only crafting materials".</div></div>`;
 
-  // Top 10 where buying beats crafting (with "I already have them": selling the materials and buying the item).
-  const buys = all.filter(x => x.verdict === "buy" && x.save != null).sort(bySave).slice(0, 10);
-  $("#topBuyHead").textContent = state.have ? "Top 10: sell your materials and buy it instead" : "Top 10: buy it instead of crafting";
-  $("#topBuyNote").textContent = state.have
-    ? `Your materials sell for more than the item costs. Savings for ${state.qty} of each.`
-    : `The materials cost more than the finished item. Savings for ${state.qty} of each.`;
-  $("#topBuy").innerHTML = buys.map((x, i) => `<tr>
-      <td class="c-rank">${i + 1}</td>
-      <td class="c-name"><b>${link(x.r.item)}</b> <small class="muted">${esc(x.r.prof)}${x.out > 1 ? ` · makes ${x.out}` : ""}</small></td>
-      <td class="num c-buy" data-label="Buy">${unit(x.buyUnit)}</td>
-      <td class="num c-craft" data-label="${state.have ? "Mats sell for" : "Craft"}">${unit(state.have ? x.ownUnit : x.craftUnit)}</td>
-      <td class="num pf"><span class="pos">+${gold(Math.round(x.save))}</span></td></tr>`).join("")
-    || `<tr><td colspan="5" class="empty">Nothing is cheaper to buy than to craft with these settings.</td></tr>`;
-  $("#topBuyCraftHead").textContent = state.have ? "Your materials sell for (each)" : "Craft each";
   $("#sortHead").textContent = (SORTS[state.sort] || SORTS.save).head;
   $("#specNote").innerHTML = specHidden.size ? `${specHidden.size} item${specHidden.size === 1 ? " needs" : "s need"} a specialization (Armorsmith, Tribal Leatherworking, …), so ${specHidden.size === 1 ? "it's" : "they're"} hidden until you pick yours on <a href="money.html">Money making</a> or the leveling page.` : "";
   for (const th of document.querySelectorAll("table.cb th[data-sort]")) th.setAttribute("aria-sort", th.dataset.sort === state.sort ? (state.sort === "name" || state.sort === "buy" || state.sort === "craft" ? "ascending" : "descending") : "none");
@@ -240,15 +228,14 @@ function render() {
     return `<tr class="row${open ? " open" : ""}" data-key="${x.key}" tabindex="0" aria-expanded="${open}">
       <td class="c-name"><div class="crate"><span class="caret" aria-hidden="true">▸</span><div><b>${link(x.r.item)}</b>${gateTag(x.r, x.pat)}${stationChip(x.r.needs)}<div class="meta">${[esc(x.r.prof), x.out > 1 ? `makes ${x.out}` : "",
         x.pat ? `<span class="pat-txt" title="Learned from a pattern">${x.pat.unknown ? "pattern: no price" : "pattern " + gold(x.pat.cost, { short: true })}</span>` : ""].filter(Boolean).join(" · ")}${flagChips(x.m)}</div></div></div></td>
-      <td class="num c-buy" data-label="Buy">${unit(x.buyUnit)}${arrow(x.m.t)}</td>
-      <td class="num c-craft" data-label="Craft">${unit(x.craftUnit)}</td>
-      <td class="num c-own" data-label="Mats sell for">${gold(Math.round(x.ownUnit))}</td>
-      <td class="c-best">${verdictHtml(x)}</td>
+      <td class="num c-buy${win(x, "buy")}" data-label="Buy">${unit(x.buyUnit)}${arrow(x.m.t)}</td>
+      <td class="num c-craft${win(x, "craft")}" data-label="Craft">${unit(x.craftUnit)}</td>
+      <td class="num c-own${win(x, "own")}" data-label="Mats sell for">${gold(Math.round(x.ownUnit))}</td>
       <td class="num pf">${x.save == null ? `<span class="muted">—</span>` : `<span class="pos">+${gold(Math.round(x.save))}</span>`}</td>
     </tr>${open ? detail(x, stats) : ""}`;
   }).join("")
-    + (all.length > MAX_ROWS ? `<tr><td colspan="6" class="empty">Showing the first ${MAX_ROWS} of ${all.length}. Pick a profession or search to narrow it down.</td></tr>` : "")
-    || `<tr><td colspan="6" class="empty">Nothing matches these settings.</td></tr>`;
+    + (all.length > MAX_ROWS ? `<tr><td colspan="5" class="empty">Showing the first ${MAX_ROWS} of ${all.length}. Pick a profession or search to narrow it down.</td></tr>` : "")
+    || `<tr><td colspan="5" class="empty">Nothing matches these settings.</td></tr>`;
 }
 
 function bind() {

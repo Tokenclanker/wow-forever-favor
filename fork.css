@@ -29,9 +29,8 @@ table.de tr.detail td { color: var(--muted); font-size: var(--fs-sm, 0.9em); }
 table.cb tr.detail td { color: var(--muted); font-size: var(--fs-sm, 0.9em); }
 table.cb tr.detail ul { margin: var(--sp-2, 8px) 0; padding-left: 1.2em; }
 @media (max-width: 760px) {
-  table.cb tr.row { grid-template-columns: 1fr auto; grid-template-areas: "name pf" "best best" "buy buy" "craft craft" "own own"; }
+  table.cb tr.row { grid-template-columns: 1fr auto; grid-template-areas: "name pf" "buy buy" "craft craft" "own own"; }
   table.cb .c-name { grid-area: name; } table.cb .pf { grid-area: pf; }
-  table.cb .c-best { grid-area: best; padding-left: 20px; }
   table.cb .c-buy { grid-area: buy; padding-left: 20px; font-size: 13.5px; }
   table.cb .c-craft { grid-area: craft; padding-left: 20px; font-size: 13.5px; }
   table.cb .c-own { grid-area: own; padding-left: 20px; font-size: 13.5px; }
@@ -40,12 +39,6 @@ table.cb th[data-sort] { cursor: pointer; user-select: none; }
 table.cb th[data-sort]:hover, table.cb th[data-sort]:focus-visible { color: var(--accent); }
 table.cb th[aria-sort="ascending"]::after { content: " ▲"; color: var(--accent); }
 table.cb th[aria-sort="descending"]::after { content: " ▼"; color: var(--accent); }
-table.cb-top td.c-rank { color: var(--faint); width: 2em; }
-@media (max-width: 760px) {
-  table.cb-top tr { grid-template-columns: auto 1fr auto; grid-template-areas: "rank name pf" ". buy buy" ". craft craft"; }
-  table.cb-top .c-rank { grid-area: rank; } table.cb-top .c-name { grid-area: name; } table.cb-top .pf { grid-area: pf; }
-  table.cb-top .c-buy { grid-area: buy; font-size: 13.5px; } table.cb-top .c-craft { grid-area: craft; font-size: 13.5px; }
-}
 .alt .q-U { color: var(--q-u); } .alt .q-R { color: var(--q-r); } .alt .q-E { color: var(--q-e); }
 .hero-val b.pos { font-weight: inherit; }
 #specNote:empty { display: none; }
@@ -73,3 +66,8 @@ table.dm tr.muted td { color: var(--faint); }
 .dm-prizes b { min-width: 0; }
 table.dm td.dm-best { background: var(--good-soft); box-shadow: inset 3px 0 0 var(--good); }
 .dm-shop { margin-top: 10px; } .dm-shop ul { margin: 6px 0 0; padding-left: 1.2em; columns: 2 280px; }
+/* Craft or buy: the cheaper way highlighted (as on Darkmoon Faire), and the search at the top of the page */
+table.cb td.cb-win, table.dm td.dm-best { background: var(--good-soft); box-shadow: inset 3px 0 0 var(--good); }
+.cb-search { display: flex; flex-direction: column; gap: 6px; margin: var(--sp-5, 24px) 0 0; max-width: 560px; }
+.cb-search label { font-size: 13px; font-weight: 700; color: var(--muted); }
+.cb-search input { width: 100%; font-size: 17px; padding: 10px 12px; }
