@@ -1,12 +1,22 @@
 {
-  "note": "Fork-only, by hand: catches that are new in WoW Forever, so the Classic loot tables behind data/fishing.json don't have them. No drop rate is published, so the pages show them on matching spots but don't count them in any total. zones = zone names as Wowhead Forever's Fishing Locations list them (a spot matches on the part of its name before the colon). tools/apply-fishing-fork.mjs copies this into data/fishing.json as extras, and the item ids into items so the price bot scans them.",
+  "note": "Fork-only, by hand: catches that are new in WoW Forever, so the Classic loot tables behind data/fishing.json don't have them. rates = Wowhead Forever's 'Fished in' table per zone: count of this item in outof recorded fishing catches (player-uploaded samples, so small counts are rough). tools/apply-fishing-fork.mjs adds count/outof per catch to every spot in that zone (a spot matches on the part of its name before the colon) and copies the item into items so the price bot scans it. A zone without a rate is listed only.",
   "extras": [
     {
       "id": 288206,
       "n": "Recipe: Draught of Water Walking",
       "s": 5,
-      "zones": ["Mount Hyjal", "Deadwind Pass", "Feralas", "Tanaris", "Stranglethorn Vale", "Winterspring", "Azshara", "Eastern Plaguelands", "Moonglade"],
-      "src": "Wowhead Forever item 288206, Fishing Locations, read 2026-12-13. Alchemy 180. Players report around 300 Fishing; drop rate unknown."
+      "src": "Wowhead Forever item 288206, 'Fished in' tab (g_listviews['fished-in']), read 2026-12-13. Teaches Alchemy 180.",
+      "rates": {
+        "Deadwind Pass": [6, 4685],
+        "Mount Hyjal": [22, 21218],
+        "Winterspring": [2, 2089],
+        "Eastern Plaguelands": [1, 1094],
+        "Feralas": [9, 73226],
+        "Moonglade": [1, 9954],
+        "Tanaris": [4, 75482],
+        "Azshara": [1, 33099],
+        "Stranglethorn Vale": [3, 193894]
+      }
     }
   ]
 }
