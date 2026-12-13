@@ -216,6 +216,60 @@ import { campGate } from "./fork-camp.js"; // fork: camp stations
     replace: `  const off = seasonFish() === 13755 ? 13756 : 13755; // fork: off-season fish aren't caught
   const out = spot.fish.filter(([id]) => id !== off).map(([id, n]) => [id, n]);`,
   },
+  {
+    // 22. Forever-only fishing catches (fork-fish.js, data/fishing-extras.json): listed on matching spots with their
+    //     AH price, not counted (no published drop rate). Chest contents need no code: tools/apply-fishing-fork.mjs
+    //     puts them straight into data/fishing.json.
+    file: "leveling.js",
+    marker: "fork-fish.js",
+    find: `from "./fork-camp.js"; // fork: camp stations
+`,
+    replace: `from "./fork-camp.js"; // fork: camp stations
+import { extraCatches } from "./fork-fish.js"; // fork: Forever-only catches
+`,
+  },
+  {
+    file: "leveling.js",
+    marker: "extraCatches(FISH, sp,",
+    find: `<div class="meta">\${top}</div>\${(o => o.length ?`,
+    replace: `<div class="meta">\${top}</div>\${extraCatches(FISH, sp, id => minPrice(BOOK0, id))}\${(o => o.length ?`,
+  },
+  {
+    file: "money.js",
+    marker: "fork-fish.js",
+    find: `from "./fork-camp.js"; // fork: camp stations
+`,
+    replace: `from "./fork-camp.js"; // fork: camp stations
+import { extraCatches } from "./fork-fish.js"; // fork: Forever-only catches
+`,
+  },
+  {
+    file: "money.js",
+    marker: "extraCatches(FISH, sp,",
+    find: `<div class="meta">\${top}</div>\${similar.length ?`,
+    replace: `<div class="meta">\${top}</div>\${extraCatches(FISH, sp, id => minPrice(res.book, id))}\${similar.length ?`,
+  },
+  {
+    // 23. The local preview proxies live price data from GitHub: this fork's NA PvE prices, not the author's EU PvP.
+    file: "scripts/serve.mjs",
+    marker: "Tokenclanker/wow-forever-favor/main",
+    find: `const RAW = "https://raw.githubusercontent.com/AidVir/wow-forever-favor/main";`,
+    replace: `const RAW = "https://raw.githubusercontent.com/Tokenclanker/wow-forever-favor/main"; // fork: NA PvE prices`,
+  },
+  {
+    // 24. Container contents (Light Leather, gems, cloth from chests) are in spot.fish after tools/apply-fishing-fork.mjs,
+    //     but they aren't fish: keep them out of the "fish" sets that "I gather my own → Fish" and cooking use.
+    file: "money.js",
+    marker: "fork: chest contents aren't fish",
+    find: `for (const sp of FISH.spots) for (const [id] of sp.fish) FISHED.add(id);`,
+    replace: `for (const sp of FISH.spots) for (const [id] of sp.fish) if (!(FISH.boxed || []).includes(id)) FISHED.add(id); // fork: chest contents aren't fish`,
+  },
+  {
+    file: "leveling.js",
+    marker: "fork: chest contents aren't fish",
+    find: `FISH_IDS = new Set([...FISH.spots.flatMap(sp => sp.fish.map(f => f[0])), 13755, 13756]);`,
+    replace: `FISH_IDS = new Set([...FISH.spots.flatMap(sp => sp.fish.map(f => f[0])).filter(id => !(FISH.boxed || []).includes(id)), 13755, 13756]); // fork: chest contents aren't fish`,
+  },
 ];
 
 let applied = 0, failed = 0;

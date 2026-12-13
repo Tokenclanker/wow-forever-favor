@@ -10,7 +10,7 @@ set -euo pipefail
 
 UPSTREAM_URL=${UPSTREAM_URL:-https://github.com/AidVir/wow-forever-favor.git}
 KEEP_OURS="data/prices.json data/sales.json data/trends.json data/crate-ids.json data/houses.json"
-RETEXT="index.html favor.html writs.html money.html scripts/fetch-prices.mjs data/recipes.json leveling.js money.js"
+RETEXT="index.html favor.html writs.html money.html scripts/fetch-prices.mjs data/recipes.json data/fishing.json leveling.js money.js"
 
 git remote get-url upstream >/dev/null 2>&1 || git remote add upstream "$UPSTREAM_URL"
 git fetch -q upstream main
@@ -57,10 +57,11 @@ if ! grep -q '^ *REGION: us$' "$wf"; then
   sed -i 's/^\( *\)BLIZZARD_CLIENT_SECRET: \(.*\)$/\1BLIZZARD_CLIENT_SECRET: \2\n\1REGION: us/' "$wf"
 fi
 node tools/apply-vendor-fix.mjs   # Blizzard's current vendor prices (data/vendor-fix.json) into recipes.json
+node tools/apply-fishing-fork.mjs || { echo "::error::tools/apply-fishing-fork.mjs failed"; git merge --abort; exit 1; }   # chest contents + Forever-only catches into fishing.json
 node tools/fork-patches.mjs || { echo "::error::A fork fix no longer applies to the author's new code (see above)"; git merge --abort; exit 1; }
 bash tools/apply-theme.sh || { echo "::error::tools/apply-theme.sh failed"; git merge --abort; exit 1; }   # fork-theme.css ("tooltip" look) on every page
 node scripts/stamp.mjs || { echo "::error::scripts/stamp.mjs failed"; git merge --abort; exit 1; }   # new ?v= hashes for patched scripts and fork-theme.css
-git add -- index.html favor.html writs.html money.html scripts/fetch-prices.mjs data/recipes.json leveling.js money.js "$wf"
+git add -- index.html favor.html writs.html money.html scripts/fetch-prices.mjs data/recipes.json data/fishing.json leveling.js money.js "$wf"
 
 # Anything still conflicted is a real clash with this fork's changes: stop and leave the fork as it was.
 if git ls-files -u | grep -q .; then

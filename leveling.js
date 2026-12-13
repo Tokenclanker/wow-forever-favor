@@ -1,6 +1,7 @@
 import { $, store, esc, gold, makeBook, buyCost, consume, listed, minPrice, loadPrices, loadJson, ago, bindFaction, wh, marketTrend, projectPrice, trendLabel, aucList, copyToClipboard, stockNote, RARE_STATIONS, stationNote, stationWhere } from "./common.js";
 import { FISH_SECONDS, catchChance, catchesPerPoint, spotYield, lureOptions, openSpots, seasonFish, sameCatch, sameCatchText, fitPole } from "./fishing.js";
 import { campGate } from "./fork-camp.js"; // fork: camp stations
+import { extraCatches } from "./fork-fish.js"; // fork: Forever-only catches
 
 const state = {
   faction: store.get("faction", "horde"),
@@ -993,7 +994,7 @@ function renderFish(p) {
       <td><b>${esc(sp.name)}</b> <span class="muted">level ${sp.levels[0]}–${sp.levels[1]}</span>
         ${lure || kept ? `<div class="meta step-act">${[lure, kept ? `<span class="act-keep">Keep ${kept} for cooking</span>` : ""].filter(Boolean).join(" · ")}</div>` : ""}
         <div class="meta">${away || awayEnd ? `${away === awayEnd ? away : `${away}→${awayEnd}`}% get away · ` : ""}none get away at ${sp.full}</div>
-        <div class="meta">${top}</div>${(o => o.length ? `<div class="meta">Same catch: ${sameCatchText(FISH, ITEMS, o, esc)}</div>` : "")(sameCatch(open, sp))}</td>
+        <div class="meta">${top}</div>${extraCatches(FISH, sp, id => minPrice(BOOK0, id))}${(o => o.length ? `<div class="meta">Same catch: ${sameCatchText(FISH, ITEMS, o, esc)}</div>` : "")(sameCatch(open, sp))}</td>
       <td class="num">${Math.round(st.catches).toLocaleString("en-GB")}<small>${Math.round(st.casts).toLocaleString("en-GB")} casts</small></td>
       <td class="num">${hrs(st.hours)}</td>
       <td class="num">${st.lureCost ? gold(st.lureCost) : "—"}${st.lures ? `<small>${st.lures} × ${st.o.lure.mins} min</small>` : ""}</td>
@@ -1514,7 +1515,7 @@ async function load() {
     setInterval(checkForNewPrices, 10 * 60e3);
     ITEMS = REC.items;
     for (const [id, it] of Object.entries(FISH.items)) ITEMS[id] ||= it; // fish, lures and junk that no recipe uses
-    FISH_IDS = new Set([...FISH.spots.flatMap(sp => sp.fish.map(f => f[0])), 13755, 13756]);
+    FISH_IDS = new Set([...FISH.spots.flatMap(sp => sp.fish.map(f => f[0])).filter(id => !(FISH.boxed || []).includes(id)), 13755, 13756]); // fork: chest contents aren't fish
     applyHash(); bindPlanExtras(); // a shared link's settings override the saved ones
     $("#wait").value = state.wait;
     const names = [...REC.professions.filter(p => p.name !== "Mining").map(p => p.name), FISHING, FISH_COOK];

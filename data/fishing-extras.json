@@ -1,0 +1,12 @@
+{
+  "note": "Fork-only, by hand: catches that are new in WoW Forever, so the Classic loot tables behind data/fishing.json don't have them. No drop rate is published, so the pages show them on matching spots but don't count them in any total. zones = zone names as Wowhead Forever's Fishing Locations list them (a spot matches on the part of its name before the colon). tools/apply-fishing-fork.mjs copies this into data/fishing.json as extras, and the item ids into items so the price bot scans them.",
+  "extras": [
+    {
+      "id": 288206,
+      "n": "Recipe: Draught of Water Walking",
+      "s": 5,
+      "zones": ["Mount Hyjal", "Deadwind Pass", "Feralas", "Tanaris", "Stranglethorn Vale", "Winterspring", "Azshara", "Eastern Plaguelands", "Moonglade"],
+      "src": "Wowhead Forever item 288206, Fishing Locations, read 2026-12-13. Alchemy 180. Players report around 300 Fishing; drop rate unknown."
+    }
+  ]
+}

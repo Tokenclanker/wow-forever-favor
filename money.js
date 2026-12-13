@@ -1,6 +1,7 @@
 import { $, store, esc, gold, makeBook, listed, minPrice, loadPrices, loadJson, ago, bindFaction, wh, stockNote, RARE_STATIONS, stationNote, stationWhere, acquire, salesStats, marketTrend, projectPrice } from "./common.js";
 import { FISH_SECONDS, catchChance, spotYield, lureOptions, openSpots, sameCatch, sameCatchText, fitPole } from "./fishing.js";
 import { campGate } from "./fork-camp.js"; // fork: camp stations
+import { extraCatches } from "./fork-fish.js"; // fork: Forever-only catches
 
 // --- rules (explained on the page under "How this is calculated") -------------------------
 const AH_CUT = 0.95;          // the AH keeps 5% of the sale price
@@ -464,7 +465,7 @@ function renderFish(res) {
     const how = [ah >= 1 ? `${n0(ah)} AH` : "", cooked >= 1 ? `${n0(cooked)} cooked` : "", vend >= 1 ? `${n0(vend)} vendor` : ""].filter(Boolean).join(" · ");
     const key = sp.name;
     return `<tr class="row${open ? " open" : ""}" data-fish="${esc(key)}" tabindex="0" aria-expanded="${open}">
-      <td><div class="crate"><span class="caret">▸</span><div><b>${esc(sp.name)}</b>${others.length ? ` <small class="muted">or ${others.length} more</small>` : ""}<div class="meta">${[`level ${sp.levels[0]}–${sp.levels[1]}`, e.o.lure ? `<span class="act-tool">${esc(ITEMS[e.o.lure.id]?.n || "lure")} (+${e.o.bonus})</span>` : "", away ? `${away}% get away` : ""].filter(Boolean).join(" · ")}</div><div class="meta">${top}</div>${similar.length ? `<div class="meta">Same catch: ${sameCatchText(FISH, ITEMS, similar, esc)}</div>` : ""}</div></div></td>
+      <td><div class="crate"><span class="caret">▸</span><div><b>${esc(sp.name)}</b>${others.length ? ` <small class="muted">or ${others.length} more</small>` : ""}<div class="meta">${[`level ${sp.levels[0]}–${sp.levels[1]}`, e.o.lure ? `<span class="act-tool">${esc(ITEMS[e.o.lure.id]?.n || "lure")} (+${e.o.bonus})</span>` : "", away ? `${away}% get away` : ""].filter(Boolean).join(" · ")}</div><div class="meta">${top}</div>${extraCatches(FISH, sp, id => minPrice(res.book, id))}${similar.length ? `<div class="meta">Same catch: ${sameCatchText(FISH, ITEMS, similar, esc)}</div>` : ""}</div></div></td>
       <td class="num">${n0(e.catches)}<small>${Math.round(e.p * 100)}% catch</small></td>
       <td class="num">${how || "—"}</td>
       <td class="num">${e.lure ? gold(e.lure) : "—"}</td>
@@ -638,7 +639,7 @@ async function load() {
     REC = rec; ITEMS = REC.items; FISH = fish;
     if (FISH) {
       for (const [id, it] of Object.entries(FISH.items)) ITEMS[id] ||= it;
-      for (const sp of FISH.spots) for (const [id] of sp.fish) FISHED.add(id);
+      for (const sp of FISH.spots) for (const [id] of sp.fish) if (!(FISH.boxed || []).includes(id)) FISHED.add(id); // fork: chest contents aren't fish
       FISHED.add(13755); FISHED.add(13756);
     }
     for (const p of REC.professions) for (const r of p.recipes) { r.prof = p.name; RECIPE.set(r.id, r); }
