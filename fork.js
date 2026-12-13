@@ -116,3 +116,28 @@ if (campAnchor) {
     location.reload(); // station skills are applied when recipes load
   });
 }
+
+// Fishing schools (leveling + Money making, next to "Seconds per cast"): on by default. School spots come from
+// data/fishing-schools.json (tools/apply-fishing-fork.mjs); each catch there also costs the walk to the next school,
+// this many seconds shared by the catches one school gives (fork-fish.js). Spawns are random, so it's an estimate.
+const castSec = document.getElementById("castsec");
+if (castSec) {
+  let on = true, gap = 60;
+  try { on = JSON.parse(localStorage.getItem("wff:fishSchools") ?? "true"); gap = JSON.parse(localStorage.getItem("wff:fishSchoolGap") ?? "60"); } catch {}
+  const box = document.createElement("div");
+  box.className = "ctl ctl-num";
+  box.innerHTML = `<label for="schoolGap">Seconds to the next school</label><input id="schoolGap" type="number" min="0" max="900" step="15" value="${Number(gap) || 0}"${on ? "" : " disabled"}>
+    <label class="chk" title="Schools, floating wreckage and debris: their own catch, a few casts each, then a walk to the next one. Patches of Elemental Water are left out: players report they're rarely up."><input type="checkbox" id="fishSchools"${on ? " checked" : ""}> Fish schools and wreckage</label>`;
+  castSec.closest(".ctl").after(box);
+  const rerender = () => castSec.dispatchEvent(new Event("input", { bubbles: true }));
+  box.querySelector("#fishSchools").addEventListener("change", e => {
+    try { localStorage.setItem("wff:fishSchools", JSON.stringify(e.target.checked)); } catch {}
+    box.querySelector("#schoolGap").disabled = !e.target.checked;
+    rerender();
+  });
+  box.querySelector("#schoolGap").addEventListener("input", e => {
+    if (e.target.value === "") return; // mid-edit: keep the last number
+    try { localStorage.setItem("wff:fishSchoolGap", JSON.stringify(Math.max(0, Math.min(900, Number(e.target.value) || 0)))); } catch {}
+    rerender();
+  });
+}

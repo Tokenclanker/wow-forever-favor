@@ -25,15 +25,32 @@ for (const sp of fish.spots) {
   sp.fish = [...out.entries()].filter(([, n]) => n >= 0.00005).sort((a, b) => b[1] - a[1]).map(([id, n]) => [id, Math.round(n * 100000) / 100000]);
 }
 for (const [id, it] of Object.entries(items)) fish.items[id] ||= it;
+fish.spots = fish.spots.filter(sp => !sp.school); // schools are re-added below
 for (const x of extras) for (const sp of fish.spots) {
   const r = x.rates[sp.name.split(":")[0].trim()];
   sp.fish = sp.fish.filter(([id]) => id !== x.id);
   if (r) { sp.fish.push([x.id, Math.round(r[0] / r[1] * 1e7) / 1e7]); rated++; }
 }
-// not fish ("I gather my own → Fish", cooking): container contents and Forever-only extras
-fish.boxed = [...Object.keys(items).map(Number), ...extras.map(x => x.id)].sort((a, b) => a - b);
+// Schools (data/fishing-schools.json): one spot per (school, zone), with the zone's base skill, levels and faction.
+// fork-fish.js schoolTime() adds the time to reach the next school to each catch; the setting turns them off.
+const school = JSON.parse(readFileSync("data/fishing-schools.json", "utf8"));
+const openFish = new Set(fish.spots.flatMap(sp => sp.fish.map(f => f[0])));
+let schoolSpots = 0;
+for (const s of school.schools) for (const z of s.zones) {
+  const [zone, part] = z.split("|");
+  const host = fish.spots.find(sp => sp.name === zone) || fish.spots.find(sp => sp.name.split(":")[0].trim() === zone);
+  if (!host) continue;
+  fish.spots.push({ zoneId: host.zoneId, name: `${zone}: ${s.name}${part ? ` (${part})` : ""}`, where: `${s.name} schools${part ? `, ${part}` : ""}`, base: host.base, full: host.full,
+    levels: host.levels, faction: host.faction, fish: s.loot, seasonal: 0, school: { obj: s.obj, per: s.per } });
+  schoolSpots++;
+}
+for (const [id, it] of Object.entries(school.items)) fish.items[id] ||= it;
+// not fish ("I gather my own → Fish", cooking): container contents, Forever-only extras, and what schools give besides
+// their fish (Stranglekelp, rum, trunk contents); a school's main catch (half or more of its loot) is a fish
+const schoolOther = school.schools.flatMap(s => s.loot.filter(([id, n]) => n < 0.5 && !openFish.has(id)).map(([id]) => id));
+fish.boxed = [...new Set([...Object.keys(items).map(Number), ...extras.map(x => x.id), ...schoolOther])].sort((a, b) => a - b);
 fish.extras = extras.map(({ id, n, rates }) => ({ id, n, rates }));
 for (const x of extras) fish.items[x.id] ||= { n: x.n, q: "", s: x.s || 0 };
 const out = JSON.stringify(fish) + (text.endsWith("\n") ? "\n" : "");
 if (out !== text) writeFileSync(path, out);
-console.log(`fishing fork: ${opened} container catches opened, ${extras.length} Forever-only catch${extras.length === 1 ? "" : "es"} added to ${rated} spots`);
+console.log(`fishing fork: ${opened} container catches opened, ${extras.length} Forever-only catch${extras.length === 1 ? "" : "es"} added to ${rated} spots, ${schoolSpots} school spots`);

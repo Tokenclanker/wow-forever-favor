@@ -1,15 +1,28 @@
-// Fork-only (Tokenclanker/wow-forever-favor): Forever-only fishing catches (data/fishing-extras.json, copied into
-// data/fishing.json by tools/apply-fishing-fork.mjs). Where Wowhead Forever has a sample for the zone, the catch is
-// already in the spot's table (so it's counted); this adds a line saying where the rate comes from, with today's AH
-// price. Called from leveling.js and money.js through tools/fork-patches.mjs.
-import { gold, wh } from "./common.js";
+// Fork-only (Tokenclanker/wow-forever-favor): fishing additions the author's model doesn't have, all data built into
+// data/fishing.json by tools/apply-fishing-fork.mjs. Called from fishing.js, leveling.js and money.js through
+// tools/fork-patches.mjs, and the setting is added by fork.js.
+//  - Forever-only catches (data/fishing-extras.json): counted at Wowhead Forever's per-zone sample rate; extraCatches()
+//    says where the rate comes from.
+//  - Schools (data/fishing-schools.json): spots with `school: {per}`. A school disappears after `per` catches, so each
+//    catch also costs the time to reach the next school: schoolGap() seconds (setting, an estimate) / per.
+import { gold, wh, store } from "./common.js";
+
+export const SCHOOL_GAP = 60; // default seconds from one school to the next (estimate; spawns are random)
+export const schoolsOn = () => store.get("fishSchools", true);
+export const schoolGap = () => Math.max(0, Number(store.get("fishSchoolGap", SCHOOL_GAP)) || 0);
+// Extra seconds per catch at this spot: the walk to the next school, shared by the catches a school gives.
+export const schoolTime = sp => sp.school ? schoolGap() / sp.school.per : 0;
 
 // "Feralas: The Forgotten Coast" -> "Feralas"
 const zoneOf = sp => sp.name.split(":")[0].trim();
 
-// One `<div class="meta">` line for a spot, or "" when nothing Forever-only is caught there.
-// `price(id)`: cheapest AH listing in copper, or null.
+// `<div class="meta">` lines for a spot, or "". `price(id)`: cheapest AH listing in copper, or null.
 export function extraCatches(F, sp, price) {
+  if (sp.school) {
+    const [main, n] = sp.fish.reduce((a, f) => f[1] > a[1] ? f : a, [0, 0]);
+    const what = /Wreckage|Debris/.test(sp.name) ? "Trunks (cloth, leather), rum and Stranglekelp: a few items a catch. " : n >= 0.5 ? `Mostly ${wh(main, F.items[main]?.n || main)}. ` : "";
+    return `<div class="meta">${what}About ${sp.school.per} catches per school (Classic data), then ~${schoolGap()} s to find the next one (your estimate, under fishing options). Other fishers and respawn waits aren't counted.</div>`;
+  }
   const lines = [];
   for (const x of F.extras || []) {
     const r = x.rates?.[zoneOf(sp)];

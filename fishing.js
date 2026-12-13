@@ -7,6 +7,7 @@
 //    Where you fish doesn't change that, only how often fish get away.
 //  - Lures add skill for 10 minutes (the Attractor 5) and need a minimum fishing skill to use.
 import { minPrice } from "./common.js";
+import { schoolsOn } from "./fork-fish.js"; // fork: schools
 
 export const FISH_SECONDS = 15; // default seconds per cast, bite and loot (casts last up to ~20 s)
 
@@ -49,7 +50,7 @@ export function lureOptions(F, book, skill) {
 // Spots this character can fish: own faction's capitals only; `level` filters zones above the character.
 export function openSpots(F, faction, level = 60) {
   // lowest level first, so among spots with the same catch the easiest one is named
-  return F.spots.filter(s => (!s.faction || s.faction === faction) && s.levels[0] <= level).sort((a, b) => a.levels[0] - b.levels[0]);
+  return F.spots.filter(s => (!s.faction || s.faction === faction) && s.levels[0] <= level && (!s.school || schoolsOn())).sort((a, b) => a.levels[0] - b.levels[0]);
 }
 // Fishing pole <select>: options with data-lvl above the character level are disabled. Returns the pole bonus to
 // use: the chosen one, or the best one this character can equip that is no better than it.

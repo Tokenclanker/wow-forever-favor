@@ -1,7 +1,7 @@
 import { $, store, esc, gold, makeBook, listed, minPrice, loadPrices, loadJson, ago, bindFaction, wh, stockNote, RARE_STATIONS, stationNote, stationWhere, acquire, salesStats, marketTrend, projectPrice } from "./common.js";
 import { FISH_SECONDS, catchChance, spotYield, lureOptions, openSpots, sameCatch, sameCatchText, fitPole } from "./fishing.js";
 import { campGate } from "./fork-camp.js"; // fork: camp stations
-import { extraCatches } from "./fork-fish.js"; // fork: Forever-only catches
+import { extraCatches, schoolTime } from "./fork-fish.js"; // fork: Forever-only catches
 
 // --- rules (explained on the page under "How this is calculated") -------------------------
 const AH_CUT = 0.95;          // the AH keeps 5% of the sale price
@@ -281,7 +281,7 @@ function fishCompute(res) {
     for (const o of lureOptions(FISH, res.book, skill)) {
       const p = catchChance(sp, skill + (EFF_POLE ?? state.pole) + o.bonus);
       if (p <= 0) continue;
-      const catches = 3600 / sec * p * hours; // per day
+      const catches = 3600 * hours / (sec / p + schoolTime(sp)); // per day (fork: + walking to the next school)
       const { items, gross } = sell(yieldPer, catches, state.fishUse);
       const lure = o.perHour * hours;
       const daily = gross - lure;
@@ -451,7 +451,7 @@ function renderFish(res) {
   $("#fishSummary").innerHTML = `
     <div class="pick"><span class="eyebrow">Best spot at fishing ${f.skill}</span><b>${best ? pl(best.perHour) + "/h" : "—"}</b><small>${best ? esc(best.sp.name) : "no spot you can fish"}</small></div>
     <div><span class="eyebrow">Per day</span><b>${best ? pl(best.daily) : "—"}</b><small>${f.hours} h of fishing</small></div>
-    <div><span class="eyebrow">Catch</span><b>${best ? Math.round(best.catches).toLocaleString("en-GB") : "—"}</b><small>fish a day at ${state.castSec} s a cast</small></div>
+    <div><span class="eyebrow">Catch</span><b>${best ? Math.round(best.catches).toLocaleString("en-GB") : "—"}</b><small>fish a day at ${state.castSec} s a cast${best?.sp.school ? " + walking to the next school" : ""}</small></div>
     <div><span class="eyebrow">Cooking</span><b>${!f.cooking || state.fishUse === "raw" ? "off" : state.fishUse === "cook" ? "everything" : "when it pays"}</b><small>${!f.cooking ? (res.profs.has("Cooking") ? "no fish recipe at your skill" : "tick Cooking to cook the catch") : best ? `raw only ${pl(best.alt.raw)} · cook all ${pl(best.alt.cook)} a day` : ""}</small></div>`;
   $("#fishRows").innerHTML = f.rows.slice(0, 40).map((e, i) => {
     const sp = e.sp, open = state.fishOpen.has(sp.name);

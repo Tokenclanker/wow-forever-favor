@@ -1,7 +1,7 @@
 import { $, store, esc, gold, makeBook, buyCost, consume, listed, minPrice, loadPrices, loadJson, ago, bindFaction, wh, marketTrend, projectPrice, trendLabel, aucList, copyToClipboard, stockNote, RARE_STATIONS, stationNote, stationWhere } from "./common.js";
 import { FISH_SECONDS, catchChance, catchesPerPoint, spotYield, lureOptions, openSpots, seasonFish, sameCatch, sameCatchText, fitPole } from "./fishing.js";
 import { campGate } from "./fork-camp.js"; // fork: camp stations
-import { extraCatches } from "./fork-fish.js"; // fork: Forever-only catches
+import { extraCatches, schoolTime } from "./fork-fish.js"; // fork: Forever-only catches
 
 const state = {
   faction: store.get("faction", "horde"),
@@ -438,7 +438,7 @@ function fishRoute(sales, want, cookWant = null) {
     for (const sp of spots) for (const o of opts) {
       const p = catchChance(sp, s + Number(EFF_POLE ?? state.pole ?? 0) + o.bonus);
       if (p <= 0) continue;
-      const casts = cpp / p, hours = casts * sec / 3600;
+      const casts = cpp / p, hours = (casts * sec + cpp * schoolTime(sp)) / 3600; // fork: schools
       const c = { sp, o, p, casts, hours, value: cpp * perCatch.get(sp), lure: hours * o.perHour };
       c.score = hours * hourValue + c.lure - c.value;
       if (!best || c.score < best.score) best = c;
@@ -968,7 +968,7 @@ function renderFish(p) {
   const worth = f.steps.reduce((a, st) => a + (retVendor ? st.vendor : st.ah), 0);
   const lures = f.steps.reduce((a, st) => a + st.lureCost, 0);
   $("#fishSummary").innerHTML = `
-    <div class="pick sum-main"><span class="eyebrow">Fishing ${f.from} → ${f.stuck ?? f.end}</span><b>${hrs(f.hours)}</b><small>${Math.round(f.casts).toLocaleString("en-GB")} casts at ${f.sec} s, ${Math.round(f.catches).toLocaleString("en-GB")} catches</small></div>
+    <div class="pick sum-main"><span class="eyebrow">Fishing ${f.from} → ${f.stuck ?? f.end}</span><b>${hrs(f.hours)}</b><small>${Math.round(f.casts).toLocaleString("en-GB")} casts at ${f.sec} s, ${Math.round(f.catches).toLocaleString("en-GB")} catches${(w => w >= 1 / 60 ? `, plus ${hrs(w)} walking between schools` : "")(f.steps.reduce((a, st) => a + st.catches * schoolTime(st.sp) / 3600, 0))}</small></div>
     <div class="sum-stats">
       <div><span class="eyebrow">Catch worth</span><b>${sell === "none" ? "—" : gold(worth)}</b><small>${state.prof === FISH_COOK ? "after the fish kept for cooking" : retVendor ? "at the vendor" : "AH share + vendor (est.)"}</small></div>
       <div><span class="eyebrow">Lures + ranks</span><b>${gold(f.cost)}</b><small>lures ${gold(lures)}</small></div>

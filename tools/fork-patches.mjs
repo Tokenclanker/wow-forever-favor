@@ -250,6 +250,47 @@ import { extraCatches } from "./fork-fish.js"; // fork: Forever-only catches
     replace: `<div class="meta">\${top}</div>\${extraCatches(FISH, sp, id => minPrice(res.book, id))}\${similar.length ?`,
   },
   {
+    // 25. Fishing schools (fork-fish.js, data/fishing-schools.json via tools/apply-fishing-fork.mjs): school spots are
+    //     left out when "Fish schools" is off, and every school catch costs the time to reach the next school.
+    file: "fishing.js",
+    marker: "fork: schools",
+    find: `import { minPrice } from "./common.js";
+`,
+    replace: `import { minPrice } from "./common.js";
+import { schoolsOn } from "./fork-fish.js"; // fork: schools
+`,
+  },
+  {
+    file: "fishing.js",
+    marker: "(!s.school || schoolsOn())",
+    find: `return F.spots.filter(s => (!s.faction || s.faction === faction) && s.levels[0] <= level)`,
+    replace: `return F.spots.filter(s => (!s.faction || s.faction === faction) && s.levels[0] <= level && (!s.school || schoolsOn()))`,
+  },
+  {
+    file: "leveling.js",
+    marker: "import { extraCatches, schoolTime }",
+    find: `import { extraCatches } from "./fork-fish.js";`,
+    replace: `import { extraCatches, schoolTime } from "./fork-fish.js";`,
+  },
+  {
+    file: "leveling.js",
+    marker: "cpp * schoolTime(sp)",
+    find: `const casts = cpp / p, hours = casts * sec / 3600;`,
+    replace: `const casts = cpp / p, hours = (casts * sec + cpp * schoolTime(sp)) / 3600; // fork: schools`,
+  },
+  {
+    file: "money.js",
+    marker: "import { extraCatches, schoolTime }",
+    find: `import { extraCatches } from "./fork-fish.js";`,
+    replace: `import { extraCatches, schoolTime } from "./fork-fish.js";`,
+  },
+  {
+    file: "money.js",
+    marker: "sec / p + schoolTime(sp)",
+    find: `const catches = 3600 / sec * p * hours; // per day`,
+    replace: `const catches = 3600 * hours / (sec / p + schoolTime(sp)); // per day (fork: + walking to the next school)`,
+  },
+  {
     // 23. The local preview proxies live price data from GitHub: this fork's NA PvE prices, not the author's EU PvP.
     file: "scripts/serve.mjs",
     marker: "Tokenclanker/wow-forever-favor/main",
@@ -269,6 +310,19 @@ import { extraCatches } from "./fork-fish.js"; // fork: Forever-only catches
     marker: "fork: chest contents aren't fish",
     find: `FISH_IDS = new Set([...FISH.spots.flatMap(sp => sp.fish.map(f => f[0])), 13755, 13756]);`,
     replace: `FISH_IDS = new Set([...FISH.spots.flatMap(sp => sp.fish.map(f => f[0])).filter(id => !(FISH.boxed || []).includes(id)), 13755, 13756]); // fork: chest contents aren't fish`,
+  },
+  {
+    // 26. Say where a school route's extra hours go (walking between schools) and that a school catch costs walking.
+    file: "leveling.js",
+    marker: "walking between schools",
+    find: `\${Math.round(f.catches).toLocaleString("en-GB")} catches</small>`,
+    replace: `\${Math.round(f.catches).toLocaleString("en-GB")} catches\${(w => w >= 1 / 60 ? \`, plus \${hrs(w)} walking between schools\` : "")(f.steps.reduce((a, st) => a + st.catches * schoolTime(st.sp) / 3600, 0))}</small>`,
+  },
+  {
+    file: "money.js",
+    marker: "best?.sp.school ? \" + walking",
+    find: `fish a day at \${state.castSec} s a cast`,
+    replace: `fish a day at \${state.castSec} s a cast\${best?.sp.school ? " + walking to the next school" : ""}`,
   },
 ];
 
