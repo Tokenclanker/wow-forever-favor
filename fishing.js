@@ -22,7 +22,8 @@ export function catchesPerPoint(F, skill) {
 export const seasonFish = (d = new Date()) => (d.getUTCMonth() >= 9 || d.getUTCMonth() <= 2 ? 13755 : 13756);
 // Expected units per successful cast, with this season's extra fish.
 export function spotYield(spot) {
-  const out = spot.fish.map(([id, n]) => [id, n]);
+  const off = seasonFish() === 13755 ? 13756 : 13755; // fork: off-season fish aren't caught
+  const out = spot.fish.filter(([id]) => id !== off).map(([id, n]) => [id, n]);
   if (spot.seasonal) {
     const id = seasonFish(), hit = out.find(x => x[0] === id);
     if (hit) hit[1] += spot.seasonal; else out.push([id, spot.seasonal]);

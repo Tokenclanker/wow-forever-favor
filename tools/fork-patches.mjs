@@ -206,6 +206,16 @@ import { campGate } from "./fork-camp.js"; // fork: camp stations
     find: `<input id="minprofit" type="number" min="0" step="1" value="0">`,
     replace: `<input id="minprofit" type="number" min="0" step="1" value="1">`,
   },
+  {
+    // 21. Six spots (Azshara coast, Feralas Forgotten Coast, Jaguero Isle, Tanaris, Hinterlands coast, Bay of Storms)
+    //     have Raw Summer Bass as a plain loot row in the Classic data, so it was counted all year. In December no
+    //     house has a single Summer Bass listed or bought while Winter Squid has thousands: drop the off-season fish.
+    file: "fishing.js",
+    marker: "fork: off-season",
+    find: `  const out = spot.fish.map(([id, n]) => [id, n]);`,
+    replace: `  const off = seasonFish() === 13755 ? 13756 : 13755; // fork: off-season fish aren't caught
+  const out = spot.fish.filter(([id]) => id !== off).map(([id, n]) => [id, n]);`,
+  },
 ];
 
 let applied = 0, failed = 0;
