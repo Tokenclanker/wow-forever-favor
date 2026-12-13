@@ -270,7 +270,7 @@ function fishCompute(res) {
   // Spots that catch exactly the same fish at the same skill are one row: pick whichever is convenient.
   const groups = new Map();
   for (const sp of openSpots(FISH, state.faction, state.level)) {
-    const k = sp.base + "|" + JSON.stringify(sp.fish) + "|" + sp.seasonal;
+    const k = sp.base + "|" + JSON.stringify(sp.fish) + "|" + sp.seasonal + "|" + (sp.school?.points ?? ""); // fork: school density
     (groups.get(k) || groups.set(k, []).get(k)).push(sp);
   }
   const rows = []; let tooLow = 0;

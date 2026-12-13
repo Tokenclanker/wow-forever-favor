@@ -68,7 +68,7 @@ export const fishName = (F, ITEMS, id) => ITEMS?.[id]?.n || F.items[id]?.n || St
 // Other spots that catch the same fish at the same skill. `seasonal` says whether the seasonal fish
 // (Winter Squid / Summer Bass) differs: true = same; otherwise "with" or "without" it.
 export function sameCatch(spots, sp) {
-  const key = x => x.base + "|" + JSON.stringify(x.fish);
+  const key = x => x.base + "|" + JSON.stringify(x.fish) + "|" + (x.school?.points ?? ""); // fork: school density
   return spots.filter(x => x !== sp && key(x) === key(sp)).sort((a, b) => a.levels[0] - b.levels[0])
     .map(x => ({ spot: x, seasonal: x.seasonal === sp.seasonal ? true : x.seasonal > sp.seasonal ? "with" : "without" }));
 }

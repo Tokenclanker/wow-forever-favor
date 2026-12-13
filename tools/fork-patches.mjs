@@ -324,6 +324,20 @@ import { schoolsOn } from "./fork-fish.js"; // fork: schools
     find: `fish a day at \${state.castSec} s a cast`,
     replace: `fish a day at \${state.castSec} s a cast\${best?.sp.school ? " + walking to the next school" : ""}`,
   },
+  {
+    // 27. School spots with the same catch but a different number of spawn points take different walking time: keep
+    //     them in separate rows ("or N more" / "Same catch" only joins spots that really are the same).
+    file: "money.js",
+    marker: "sp.school?.points",
+    find: `const k = sp.base + "|" + JSON.stringify(sp.fish) + "|" + sp.seasonal;`,
+    replace: `const k = sp.base + "|" + JSON.stringify(sp.fish) + "|" + sp.seasonal + "|" + (sp.school?.points ?? ""); // fork: school density`,
+  },
+  {
+    file: "fishing.js",
+    marker: "x.school?.points",
+    find: `const key = x => x.base + "|" + JSON.stringify(x.fish);`,
+    replace: `const key = x => x.base + "|" + JSON.stringify(x.fish) + "|" + (x.school?.points ?? ""); // fork: school density`,
+  },
 ];
 
 let applied = 0, failed = 0;

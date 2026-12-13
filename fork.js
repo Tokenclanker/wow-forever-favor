@@ -126,7 +126,7 @@ if (castSec) {
   try { on = JSON.parse(localStorage.getItem("wff:fishSchools") ?? "true"); gap = JSON.parse(localStorage.getItem("wff:fishSchoolGap") ?? "60"); } catch {}
   const box = document.createElement("div");
   box.className = "ctl ctl-num";
-  box.innerHTML = `<label for="schoolGap">Seconds to the next school</label><input id="schoolGap" type="number" min="0" max="900" step="15" value="${Number(gap) || 0}"${on ? "" : " disabled"}>
+  box.innerHTML = `<label for="schoolGap" title="How long it takes you to reach the next school in a zone with 10 spawn points for that school type. Zones with more spawn points take less, with fewer take more (spawn points from moonwell.su).">Seconds to the next school</label><input id="schoolGap" type="number" min="0" max="900" step="15" value="${Number(gap) || 0}"${on ? "" : " disabled"}>
     <label class="chk" title="Schools, floating wreckage and debris: their own catch, a few casts each, then a walk to the next one. Patches of Elemental Water are left out: players report they're rarely up."><input type="checkbox" id="fishSchools"${on ? " checked" : ""}> Fish schools and wreckage</label>`;
   castSec.closest(".ctl").after(box);
   const rerender = () => castSec.dispatchEvent(new Event("input", { bubbles: true }));

@@ -36,12 +36,12 @@ for (const x of extras) for (const sp of fish.spots) {
 const school = JSON.parse(readFileSync("data/fishing-schools.json", "utf8"));
 const openFish = new Set(fish.spots.flatMap(sp => sp.fish.map(f => f[0])));
 let schoolSpots = 0;
-for (const s of school.schools) for (const z of s.zones) {
+for (const s of school.schools) for (const { z, points, shared, spawn } of s.zones) {
   const [zone, part] = z.split("|");
   const host = fish.spots.find(sp => sp.name === zone) || fish.spots.find(sp => sp.name.split(":")[0].trim() === zone);
   if (!host) continue;
   fish.spots.push({ zoneId: host.zoneId, name: `${zone}: ${s.name}${part ? ` (${part})` : ""}`, where: `${s.name} schools${part ? `, ${part}` : ""}`, base: host.base, full: host.full,
-    levels: host.levels, faction: host.faction, fish: s.loot, seasonal: 0, school: { obj: s.obj, per: s.per } });
+    levels: host.levels, faction: host.faction, fish: s.loot, seasonal: 0, school: { obj: s.obj, per: s.per, points, shared, spawn } });
   schoolSpots++;
 }
 for (const [id, it] of Object.entries(school.items)) fish.items[id] ||= it;
