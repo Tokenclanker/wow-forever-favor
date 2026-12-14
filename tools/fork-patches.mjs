@@ -388,6 +388,14 @@ const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards
     find: `<small>\${rate(e.crafts)} craft\${e.crafts === 1 ? "" : "s"}</small></td>`,
     replace: `<small>\${rate(e.crafts)} craft\${e.crafts === 1 ? "" : "s"}</small><small title="Materials for a day's crafts plus AH deposits: gold you have out until they sell">\${(g => \`\${g < 1 ? "under " : ""}<span class="g">\${Math.max(1, Math.round(g)).toLocaleString("en-GB")}<i>g</i></span>\`)((e.cost + (e.toVendor ? 0 : (e.deposit || 0) * r.qty)) * e.crafts / 10000)} tied up</small></td>`,
   },
+  {
+    // 31. Pattern payback: how many crafts the pattern's price takes to earn back, under the pattern cost in the row
+    //     (the details already say "pays back after N crafts").
+    file: "money.js",
+    marker: "pays back in ",
+    find: `"pattern " + gold(e.pat.cost, { short: true })}</span>`,
+    replace: `"pattern " + gold(e.pat.cost, { short: true })}</span>\${!e.pat.unknown && e.pat.cost > 0 && e.profit > 0 ? (n => \`<small class="payback">pays back in \${n0(n)} craft\${n === 1 ? "" : "s"}</small>\`)(Math.ceil(e.pat.cost / e.profit)) : ""}`,
+  },
 ];
 
 let applied = 0, failed = 0;

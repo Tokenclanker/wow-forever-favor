@@ -412,7 +412,7 @@ function render() {
     const tags = [
       esc(r.prof),
       r.qty > 1 ? `makes ${r.qty}` : "",
-      e.pat ? `<span class="pat-txt" title="Learned from a pattern">${e.pat.unknown ? "pattern: no price" : "pattern " + gold(e.pat.cost, { short: true })}</span>` : "",
+      e.pat ? `<span class="pat-txt" title="Learned from a pattern">${e.pat.unknown ? "pattern: no price" : "pattern " + gold(e.pat.cost, { short: true })}</span>${!e.pat.unknown && e.pat.cost > 0 && e.profit > 0 ? (n => `<small class="payback">pays back in ${n0(n)} craft${n === 1 ? "" : "s"}</small>`)(Math.ceil(e.pat.cost / e.profit)) : ""}` : "",
     ].filter(Boolean).join(" · ") + e.flags.filter(f => f[1] !== "info").map(([t, k, why]) => ` <span class="mm-flag ${k}" title="${esc(why)}">${t}</span>`).join("");
     const market = e.toVendor ? `<span class="muted">vendor</span>`
       : `<span title="Units taken off the AH per day: bought, or cancelled by the seller (the API can't tell them apart)">${rate(e.perDay)}/day off AH</span>${e.guess ? "*" : ""}<small>${n0(e.nListed)} listed${e.supplyDays != null && e.nListed ? ` · ${rate(e.supplyDays)} d` : ""}</small>`;
