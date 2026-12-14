@@ -338,6 +338,17 @@ import { schoolsOn } from "./fork-fish.js"; // fork: schools
     find: `const key = x => x.base + "|" + JSON.stringify(x.fish);`,
     replace: `const key = x => x.base + "|" + JSON.stringify(x.fish) + "|" + (x.school?.points ?? ""); // fork: school density`,
   },
+  {
+    // 28. The price bot also scans data/extra-scan.json: raid consumables the raid comp site prices (Juju Power, Juju
+    //     Might) that no recipe, fishing spot or crate uses.
+    file: "scripts/fetch-prices.mjs",
+    marker: "fork: extra-scan",
+    find: `// fork: Darkmoon Faire turn-ins
+`,
+    replace: `// fork: Darkmoon Faire turn-ins
+  try { for (const id of JSON.parse(await readFile(new URL("../data/extra-scan.json", import.meta.url), "utf8")).items) wanted.add(id); } catch { /* no list */ } // fork: extra-scan
+`,
+  },
 ];
 
 let applied = 0, failed = 0;

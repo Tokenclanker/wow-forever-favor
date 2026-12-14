@@ -283,6 +283,7 @@ async function main() {
   const fishing = JSON.parse(await readFile(new URL("../data/fishing.json", import.meta.url), "utf8")); // fish, lures, poles
   const wanted = new Set([...crateItems, ...Object.keys(recipes.items).map(Number), ...Object.keys(fishing.items).map(Number), ...WRIT_ITEM_IDS]);
   try { for (const t of JSON.parse(await readFile(new URL("../data/darkmoon.json", import.meta.url), "utf8")).turnins) wanted.add(t.item); } catch { /* no list */ } // fork: Darkmoon Faire turn-ins
+  try { for (const id of JSON.parse(await readFile(new URL("../data/extra-scan.json", import.meta.url), "utf8")).items) wanted.add(id); } catch { /* no list */ } // fork: extra-scan
   const factions = {}, snaps = {};
   for (const [faction, hid] of Object.entries(houses)) {
     const scan = await scanHouse(hid, wanted);
