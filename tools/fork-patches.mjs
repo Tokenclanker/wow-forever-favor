@@ -425,9 +425,9 @@ const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards
   },
   {
     file: "money.js",
-    marker: "Best with under 500",
+    marker: "Best with under 500g tied up</span>",
     find: `    <div><span class="eyebrow">Sales history</span><b>\${SALES ? \`\${sales.hours < 10 ? sales.hours.toFixed(1) : Math.round(sales.hours)} h\` : "—"}</b><small>\${sales.ok ? "measured sales per day" : \`guessing until \${MIN_HOURS} h\`}</small></div>\`;`,
-    replace: `    <div><span class="eyebrow">Best with under 500g tied up</span><b>\${small ? (state.sort === "daily" ? pl(small.daily) : state.sort === "craft" ? pl(small.profit) : pct(small.margin)) : "—"}</b><small>\${small ? \`\${esc(small.r.name)} · \${Math.max(1, Math.round(stake(small) / 10000)).toLocaleString("en-GB")}g a day\` : "nothing profitable with a small stake"}</small></div>\`;`,
+    replace: `    <div><span class="eyebrow">Best with under 500g tied up</span><b>\${small ? (state.sort === "daily" ? pl(small.daily) : state.sort === "craft" ? pl(small.profit) : pct(small.margin)) : "—"}</b><small>\${small ? \`\${esc(small.r.name)} · \${Math.max(1, Math.round(stake(small) / 10000)).toLocaleString("en-GB")}g tied up\${small.pat && !small.pat.unknown && small.pat.cost > 0 ? \`, pattern \${gold(small.pat.cost, { short: true })}\` : ""}\` : "nothing profitable with a small stake"}</small></div>\`;`,
   },
 
   {

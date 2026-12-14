@@ -7,7 +7,7 @@ const SEL = 'a[href*="wowhead.com/forever/item="]';
 
 const css = document.createElement("link");
 css.rel = "stylesheet";
-css.href = "fork.css";
+css.href = "fork.css?v=2026-12-14b"; // bump when fork.css changes
 document.head.append(css);
 
 // Fork-only pages in the header tabs and footer tool list of every page.
@@ -163,7 +163,7 @@ if (castSec) {
   const paint = () => {
     const picked = [...grid.querySelectorAll("input[data-prof]:checked")].map(c => {
       const sk = grid.querySelector(`[data-skill="${CSS.escape(c.dataset.prof)}"]`);
-      return `${c.dataset.prof} ${sk?.value || ""}`.trim();
+      return `${c.dataset.prof} ${Math.max(1, Math.min(300, Number(sk?.value) || 1))}`; // as money.js clamps it
     });
     if (!grid.children.length) return;
     sum.innerHTML = "";

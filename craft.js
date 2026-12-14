@@ -46,7 +46,14 @@ const marketLine = (m, sell = true) => [
   m.t && Math.abs(m.t.pct) >= 0.01 ? `price ${m.t.pct > 0 ? "▲" : "▼"}${Math.abs(Math.round(m.t.pct * 100))}% (${esc(m.t.src)})` : "",
 ].filter(Boolean).join(" · ");
 
-const name = id => ITEMS[id]?.n || `Item ${id}`;
+// A few new Forever items only have a placeholder name ("Item 273900") in the item data: use the recipe's name then.
+let RECIPE_NAME = null;
+const name = id => {
+  const n = ITEMS[id]?.n;
+  if (n && !/^Item \d+$/.test(n)) return n;
+  if (!RECIPE_NAME && RECIPES) RECIPE_NAME = new Map(RECIPES.map(r => [r.item, r.name]));
+  return RECIPE_NAME?.get(id) || n || `Item ${id}`;
+};
 const qcls = id => `q-${ITEMS[id]?.q || "C"}`;
 const link = id => `<span class="${qcls(id)}">${wh(id, name(id))}</span>`;
 const plus = c => `<span class="${c >= 0 ? "pos" : "neg"}">${c >= 0 ? "+" : "−"}${gold(Math.abs(Math.round(c)))}</span>`;
@@ -201,15 +208,16 @@ function render() {
   const usable = x => x.save != null && !(x.verdict === "craft" && x.pat?.unknown);
   const ranked = all.filter(usable).length ? all.filter(usable) : all.filter(x => x.save != null);
   const top = ranked[0];
-  const skipped = top ? all.filter(x => x.save != null && x.save > top.save && !usable(x)).length : 0;
+  const skippedRows = top ? all.filter(x => x.save != null && x.save > top.save && !usable(x)) : [];
+  const skipped = skippedRows.length;
   const what = x => `${VERDICT[x.verdict]().toLowerCase()}: ${state.qty} × ${esc(name(x.r.item))}`;
   $("#hero").innerHTML = top
     ? `<div class="hero-main"><div class="eyebrow">Biggest saving for ${state.qty} of an item</div>
         <div class="hero-val"><b class="pos">+${gold(Math.round(top.save))}</b> <span>saved if you ${VERDICT[top.verdict]().toLowerCase()}</span></div>
         <div class="hero-what">${link(top.r.item)}: buy ${unit(top.buyUnit)} each · craft ${unit(top.craftUnit)} each${top.verdict === "craft" && top.pat && top.save > 0 ? (pb => ` · ${top.pat.unknown ? "only if you already know the pattern (it isn't for sale)" : `pattern ${gold(top.pat.cost)}, pays back after ${pb} crafted${pb > state.qty ? ` <span class="neg">(more than ${state.qty})</span>` : ""}, if you don't know it yet`}`)(top.pat.unknown ? 0 : Math.ceil(top.pat.cost / (top.save / state.qty))) : ""}</div>${skipped ? `
-        <p class="hint">${skipped} bigger saving${skipped === 1 ? " needs a pattern" : "s need patterns"} you can't buy right now; ${skipped === 1 ? "it's" : "they're"} in the table if you already know ${skipped === 1 ? "it" : "them"}.</p>` : ""}</div>
+        <p class="hint">${skipped === 1 ? `${esc(name(skippedRows[0].r.item))} (+${gold(Math.round(skippedRows[0].save))}) saves more but needs a pattern that isn't for sale right now` : `${skipped} bigger savings (${skippedRows.slice(0, 2).map(x => esc(name(x.r.item))).join(", ")}${skipped > 2 ? ", …" : ""}) need patterns that aren't for sale right now`}; worth it if you already know ${skipped === 1 ? "it" : "them"}.</p>` : ""}</div>
        <div class="hero-alt"><div class="eyebrow">Next</div>${ranked.slice(1, 5).map(x =>
-        `<div class="alt"><span><span class="${qcls(x.r.item)}">${esc(name(x.r.item))}</span><small>${what(x)}</small></span><b class="pos">+${gold(Math.round(x.save))}</b></div>`).join("") || `<div class="alt"><span>No others above your filter</span></div>`}</div>`
+        `<div class="alt"><span><span class="${qcls(x.r.item)}">${esc(name(x.r.item))}</span><small>${what(x)}${x.verdict === "craft" && x.pat && !x.pat.unknown && x.pat.cost > 0 ? ` · pattern ${gold(x.pat.cost, { short: true })} not included` : ""}</small></span><b class="pos">+${gold(Math.round(x.save))}</b></div>`).join("") || `<div class="alt"><span>No others above your filter</span></div>`}</div>`
     : all.length ? `<div class="hero-main"><div class="eyebrow">Craft or buy</div><div class="hero-val">No comparison <span>for these</span></div>
         <div class="hero-what">The item or some of its materials aren't listed on your AH, so buying and crafting can't both be priced. Open a row below to see what's missing.</div></div>`
     : `<div class="hero-main"><div class="eyebrow">Craft or buy</div><div class="hero-val">Nothing <span>matches these settings</span></div>
