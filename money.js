@@ -17,6 +17,7 @@ const FALLING = -0.05;        // price falling 5%+ a day = flagged
 const SUPPLY_UP = 0.5;        // 50%+ more units listed than 24 h ago = flagged (competition piling up)
 const VENDOR_CRAFTS = 20;     // crafts/day assumed when the vendor is the buyer (no demand limit)
 const MAX_DEPTH = 200;        // never walk the order book for more than this many crafts
+const MAX_CRAFTS_DAY = 100;   // fork: most crafts a day we count; more isn't a realistic session
 const SHOW_MAX = 200;         // rows rendered
 const REFRESH_MS = 10 * 60e3; // reload prices and sales this often while the page is open
 
@@ -151,7 +152,7 @@ function evaluate(r, env) {
   const sellUnit = toVendor ? vend : ahNet;
   let share = state.share;
   if (!toVendor && supplyDays != null && supplyDays > CROWD_DAYS) share *= CROWD_DAYS / supplyDays;
-  let crafts = toVendor ? VENDOR_CRAFTS : perDay * share / r.qty;
+  let crafts = Math.min(MAX_CRAFTS_DAY, toVendor ? VENDOR_CRAFTS : perDay * share / r.qty); // fork: at most 100 a day
 
   const top = reagentCost(r, 1, env);
   if (!top) return { r, skip: "noreagents" };
@@ -363,7 +364,7 @@ function detail(e, sales) {
     : `<li>${e.guess ? "Guessed demand (¼ of listed)" : `Taken off the AH per day: bought or cancelled (${Math.round(sales.hours)} h of history)`}<b>${rate(e.perDay)}</b></li>
        ${e.supplyDays != null ? `<li>Days of supply on the AH<b>${rate(e.supplyDays)}</b></li>` : ""}
        <li>Your share${e.share < state.share ? " (reduced by competition)" : ""}<b>${pct(e.share)}</b></li>
-       <li>Crafts per day<b>${rate(e.crafts)}</b></li>`;
+       <li>Crafts per day${e.crafts >= MAX_CRAFTS_DAY ? " (the most we count)" : ""}<b>${rate(e.crafts)}</b></li>`;
   const pat = e.pat ? `<p class="fine">Pattern: ${e.pat.unknown ? `not on the AH or a vendor (Merchant's Favor vendor, drop or quest)${r.recipeItems.length ? " · " + r.recipeItems.map(id => wh(id, ITEMS[id]?.n || "pattern")).join(", ") : ""}`
     : `${wh(e.pat.id, ITEMS[e.pat.id]?.n || "pattern")} costs ${gold(e.pat.cost)}${r.src?.k === "vendor" && stockNote(ITEMS[r.src.item ?? e.pat.id]) ? ` · <span class="neg">the vendor (${esc(r.src.npc || "?")}) has ${stockNote(ITEMS[r.src.item ?? e.pat.id])}</span>` : ""}${e.profit > 0 ? ` · pays back after ${n0(Math.ceil(e.pat.cost / e.profit))} crafts${e.daily > 0 ? ` (~${rate(e.pat.cost / e.daily)} days)` : ""}` : ""}`}</p>` : "";
   const flags = e.flags.length ? `<ul class="mm-flaglist">${e.flags.map(([t, k, why]) => `<li><span class="mm-flag ${k}">${t}</span> ${esc(why)}</li>`).join("")}</ul>` : "";

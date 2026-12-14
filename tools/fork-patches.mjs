@@ -349,6 +349,35 @@ import { schoolsOn } from "./fork-fish.js"; // fork: schools
   try { for (const id of JSON.parse(await readFile(new URL("../data/extra-scan.json", import.meta.url), "utf8")).items) wanted.add(id); } catch { /* no list */ } // fork: extra-scan
 `,
   },
+  {
+    // 29. Money making: at most 100 crafts a day. Ranking by sales volume alone put crafts needing thousands a day on
+    //     top (Dense Grinding Stone); more than ~100 isn't a realistic session, so profit per day uses at most that many.
+    file: "money.js",
+    marker: "MAX_CRAFTS_DAY",
+    find: `const MAX_DEPTH = 200;        // never walk the order book for more than this many crafts
+`,
+    replace: `const MAX_DEPTH = 200;        // never walk the order book for more than this many crafts
+const MAX_CRAFTS_DAY = 100;   // fork: most crafts a day we count; more isn't a realistic session
+`,
+  },
+  {
+    file: "money.js",
+    marker: "Math.min(MAX_CRAFTS_DAY,",
+    find: `let crafts = toVendor ? VENDOR_CRAFTS : perDay * share / r.qty;`,
+    replace: `let crafts = Math.min(MAX_CRAFTS_DAY, toVendor ? VENDOR_CRAFTS : perDay * share / r.qty); // fork: at most 100 a day`,
+  },
+  {
+    file: "money.js",
+    marker: "(the most we count)",
+    find: `<li>Crafts per day<b>\${rate(e.crafts)}</b></li>\`;`,
+    replace: `<li>Crafts per day\${e.crafts >= MAX_CRAFTS_DAY ? " (the most we count)" : ""}<b>\${rate(e.crafts)}</b></li>\`;`,
+  },
+  {
+    file: "money.html",
+    marker: "at most 100 crafts a day",
+    find: `<p><b>You sell per day</b> = sales per day × your share.`,
+    replace: `<p><b>You sell per day</b> = sales per day × your share, at most 100 crafts a day (more isn't a realistic session).`,
+  },
 ];
 
 let applied = 0, failed = 0;
