@@ -358,25 +358,27 @@ import { schoolsOn } from "./fork-fish.js"; // fork: schools
 `,
     replace: `const MAX_DEPTH = 200;        // never walk the order book for more than this many crafts
 const MAX_CRAFTS_DAY = 100;   // fork: most crafts a day we count; more isn't a realistic session
+const MAX_GEAR_DAY = 20;      // fork: gear, weapons, bags and devices don't stack: bag space and long casts limit them
+const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards|Belts|Leggings|Cloaks|Hoods|Spaulders|Helmets|Pauldrons|Bracers|Shirts|Headgear|Weapons|Maces|Swords|Axes|Daggers|Polearms|Staves|Wands|Fist|Thrown|Off-Hands|Shields|Bags|Quivers|Pouches|Relics|Occasion|Rods|^Devices$|Gadgets|Camping|Pets/; // fork: recipe categories
 `,
   },
   {
     file: "money.js",
-    marker: "Math.min(MAX_CRAFTS_DAY,",
+    marker: "MAX_GEAR_DAY : MAX_CRAFTS_DAY, toVendor",
     find: `let crafts = toVendor ? VENDOR_CRAFTS : perDay * share / r.qty;`,
-    replace: `let crafts = Math.min(MAX_CRAFTS_DAY, toVendor ? VENDOR_CRAFTS : perDay * share / r.qty); // fork: at most 100 a day`,
+    replace: `let crafts = Math.min(NO_STACK.test(r.cat || "") ? MAX_GEAR_DAY : MAX_CRAFTS_DAY, toVendor ? VENDOR_CRAFTS : perDay * share / r.qty); // fork: at most 100 a day (20 that don't stack)`,
   },
   {
     file: "money.js",
     marker: "(the most we count)",
     find: `<li>Crafts per day<b>\${rate(e.crafts)}</b></li>\`;`,
-    replace: `<li>Crafts per day\${e.crafts >= MAX_CRAFTS_DAY ? " (the most we count)" : ""}<b>\${rate(e.crafts)}</b></li>\`;`,
+    replace: `<li>Crafts per day\${e.crafts >= (NO_STACK.test(r.cat || "") ? MAX_GEAR_DAY : MAX_CRAFTS_DAY) ? (NO_STACK.test(r.cat || "") ? " (the most we count: it doesn't stack)" : " (the most we count)") : ""}<b>\${rate(e.crafts)}</b></li>\`;`,
   },
   {
     file: "money.html",
     marker: "at most 100 crafts a day",
     find: `<p><b>You sell per day</b> = sales per day × your share.`,
-    replace: `<p><b>You sell per day</b> = sales per day × your share, at most 100 crafts a day (more isn't a realistic session).`,
+    replace: `<p><b>You sell per day</b> = sales per day × your share, at most 100 crafts a day (more isn't a realistic session), or 20 for gear, weapons, bags and devices, which don't stack and fill your bags.`,
   },
 ];
 

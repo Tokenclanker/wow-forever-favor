@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="style.css?v=cc9eb510">
 <link rel="stylesheet" href="money.css?v=44f7efc3">
 <!-- stamp: written by scripts/stamp.mjs, don't edit -->
-<script type="importmap">{"imports":{"./app.js":"./app.js?v=85f71faa","./common.js":"./common.js?v=5682e622","./craft.js":"./craft.js?v=eb20c1b2","./darkmoon.js":"./darkmoon.js?v=4a2cb34f","./data/crates.js":"./data/crates.js?v=752bfb40","./data/fishing.json":"./data/fishing.json?v=ec93b57b","./data/recipes.json":"./data/recipes.json?v=24ea0f26","./data/writ-turnins.json":"./data/writ-turnins.json?v=ff05c5f6","./data/writs.js":"./data/writs.js?v=d769eae2","./favor-cost.js":"./favor-cost.js?v=f41cb8e4","./fishing.js":"./fishing.js?v=98a66e56","./fork-camp.js":"./fork-camp.js?v=a114d182","./fork-fish.js":"./fork-fish.js?v=87d3e1eb","./fork.js":"./fork.js?v=18335cf6","./leveling.js":"./leveling.js?v=8f274b9a","./money.js":"./money.js?v=0f226b70","./writ-route.js":"./writ-route.js?v=d8d6b7b1","./writs.js":"./writs.js?v=7ad91561"}}</script>
+<script type="importmap">{"imports":{"./app.js":"./app.js?v=85f71faa","./common.js":"./common.js?v=5682e622","./craft.js":"./craft.js?v=eb20c1b2","./darkmoon.js":"./darkmoon.js?v=4a2cb34f","./data/crates.js":"./data/crates.js?v=752bfb40","./data/fishing.json":"./data/fishing.json?v=ec93b57b","./data/recipes.json":"./data/recipes.json?v=24ea0f26","./data/writ-turnins.json":"./data/writ-turnins.json?v=ff05c5f6","./data/writs.js":"./data/writs.js?v=d769eae2","./favor-cost.js":"./favor-cost.js?v=f41cb8e4","./fishing.js":"./fishing.js?v=98a66e56","./fork-camp.js":"./fork-camp.js?v=a114d182","./fork-fish.js":"./fork-fish.js?v=87d3e1eb","./fork.js":"./fork.js?v=18335cf6","./leveling.js":"./leveling.js?v=8f274b9a","./money.js":"./money.js?v=b6e6f25b","./writ-route.js":"./writ-route.js?v=d8d6b7b1","./writs.js":"./writs.js?v=7ad91561"}}</script>
 <!-- /stamp -->
 <link rel="stylesheet" href="fork-theme.css?v=aa7d4126">
 <script>const whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>
@@ -227,7 +227,7 @@
     <p><b>Limited stock.</b> Some vendors sell a pattern one or two at a time and restock it after an hour or more; the pattern line says so (from Classic vendor data, Forever may differ).</p>
     <p><b>Profit per craft</b> = sell price × units made − reagent cost − your time value per craft. <b>Margin</b> = profit ÷ reagent cost.</p>
     <p><b>Per day off the AH.</b> Blizzard's API never says what sold. The bot counts listings that vanished between hourly snapshots before they could expire: those were bought or cancelled by their seller, and the two look the same. So the figure is an upper limit on real sales; sellers who cancel and relist to undercut make it higher. It is used as demand. <b>Days of supply</b> = units listed ÷ units off the AH per day. With more than 2 days of supply on the AH your share shrinks in proportion (others are ahead of you in the queue); above 3 days the market is flagged <i>oversupplied</i>.</p>
-    <p><b>You sell per day</b> = sales per day × your share, at most 100 crafts a day (more isn't a realistic session). <b>Profit per day</b> = profit per craft × crafts you can sell per day. This is what the list is ranked by: a big margin on something that sells once a week is worth less than a small one that sells fifty times a day.</p>
+    <p><b>You sell per day</b> = sales per day × your share, at most 100 crafts a day (more isn't a realistic session), or 20 for gear, weapons, bags and devices, which don't stack and fill your bags. <b>Profit per day</b> = profit per craft × crafts you can sell per day. This is what the list is ranked by: a big margin on something that sells once a week is worth less than a small one that sells fifty times a day.</p>
     <p><b>Before 6 hours of sales history</b> there is no measured rate yet, so demand is guessed as a quarter of the units listed now, per day. Those rows are marked <i>guess</i>.</p>
     <h3>Fishing</h3>
     <p>Tick <i>Fishing</i> under your professions to rank fishing spots. A cast catches something with chance (your skill + pole + lure − the spot's base skill + 5)%; nothing bites below the base skill, and nothing gets away from base + 95. Each spot catches its own mix of fish (Classic server tables, which WoW Forever's zone thresholds match), averaged over day and night; Winter Squid or Summer Bass depend on the season. For each spot the best lure is picked: it counts only when the extra catches pay for it. Spots that catch exactly the same fish at the same skill are one row ("or N more"), so you can fish whichever is most convenient.</p>
@@ -258,7 +258,7 @@
     </div>
   </div>
 </footer>
-<script type="module" src="money.js?v=0f226b70"></script>
+<script type="module" src="money.js?v=b6e6f25b"></script>
 <script type="module" src="fork.js?v=18335cf6"></script>
 <script type="module" src="fork.js?v=18335cf6"></script>
 <script type="module" src="fork.js?v=18335cf6"></script>
