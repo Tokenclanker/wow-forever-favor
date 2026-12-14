@@ -380,6 +380,14 @@ const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards
     find: `<p><b>You sell per day</b> = sales per day × your share.`,
     replace: `<p><b>You sell per day</b> = sales per day × your share, at most 100 crafts a day (more isn't a realistic session), or 20 for gear, weapons, bags and devices, which don't stack and fill your bags.`,
   },
+  {
+    // 30. Show the gold a day's crafts tie up (materials at the depth bought, plus deposits) under "You sell / day",
+    //     so a big stake on an undercuttable market is visible. No fixed gold limit: some single crafts cost hundreds.
+    file: "money.js",
+    marker: "tied up</small>",
+    find: `<small>\${rate(e.crafts)} craft\${e.crafts === 1 ? "" : "s"}</small></td>`,
+    replace: `<small>\${rate(e.crafts)} craft\${e.crafts === 1 ? "" : "s"}</small><small title="Materials for a day's crafts plus AH deposits: gold you have out until they sell">\${gold(Math.round((e.cost + (e.toVendor ? 0 : (e.deposit || 0) * r.qty)) * e.crafts))} tied up</small></td>`,
+  },
 ];
 
 let applied = 0, failed = 0;
