@@ -443,6 +443,14 @@ const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards
     find: `Schools (pools), Forever's fishing camp objects and travel time aren't modelled.`,
     replace: `Fish schools and floating wreckage count when "Fish schools and wreckage" is ticked (school loot from Classic server data, spawn points per zone from moonwell.su; the seconds to the next school is your estimate). Forever's fishing camp objects and travel between zones aren't modelled.`,
   },
+  {
+    // 35. Leveling summary, Steps: "97s more than 'Most profit' (16 steps)" didn't say what was more. Now it says the
+    //     other route nets that much more, in that many steps.
+    file: "leveling.js",
+    marker: "nets as much as",
+    find: `: vsProfit ? (vsProfit.extra > 0 ? \`\${gold(vsProfit.extra)} more than\` : "no dearer than") + \` "Most profit" (\${vsProfit.steps} steps)\` : "fewer, longer steps"}`,
+    replace: `: vsProfit ? (vsProfit.extra > 0 ? \`"Most profit" nets \${gold(vsProfit.extra)} more, in \${vsProfit.steps} steps\` : \`nets as much as "Most profit" (\${vsProfit.steps} steps)\`) : "fewer, longer steps"}`,
+  },
 ];
 
 let applied = 0, failed = 0;

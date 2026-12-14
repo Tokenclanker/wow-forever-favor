@@ -1141,7 +1141,7 @@ function render() {
       ${fishOnly ? "" : `<div><span class="eyebrow">Steps</span><b>${p.steps.length}</b><small>${state.mode === "profit" ? "cheapest recipe at every point"
         : quickMode ? "fewer, longer steps that sell fast"
         : budgetMode ? "cheapest materials, then best resale"
-        : vsProfit ? (vsProfit.extra > 0 ? `${gold(vsProfit.extra)} more than` : "no dearer than") + ` "Most profit" (${vsProfit.steps} steps)` : "fewer, longer steps"}</small></div>
+        : vsProfit ? (vsProfit.extra > 0 ? `"Most profit" nets ${gold(vsProfit.extra)} more, in ${vsProfit.steps} steps` : `nets as much as "Most profit" (${vsProfit.steps} steps)`) : "fewer, longer steps"}</small></div>
       ${fishOnly ? "" : `<div><span class="eyebrow">Gold to start</span><b>${gold(p.peak)}</b><small>${vsAfk
         ? `"Fewer, longer steps" needs ${gold(vsAfk.peak)} and ${vsAfk.extra > 0 ? `nets ${gold(vsAfk.extra)} more` : "nets no more"}`
         : sell === "none" ? "everything you buy" : "most gold out at once, selling each step before the next"}</small></div>`}

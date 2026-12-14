@@ -136,8 +136,11 @@ function schedule() {
   const fmt = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   const now = DM.schedule.find(s => s.from <= today && today <= s.to);
   const next = DM.schedule.find(s => s.from > today);
-  return [now ? `<b>Open now in ${esc(now.zone)}</b> until Sunday, ${fmt(now.to)}.` : "The Faire is closed right now.",
-    next ? `Next: ${esc(next.zone)}, ${fmt(next.from)}–${fmt(next.to)} (it arrives the Friday before and sets up over the weekend).` : ""].join(" ");
+  // The Faire alternates between an Alliance zone (Elwynn Forest) and a Horde one (Mulgore); its own NPCs serve both.
+  const side = z => { const home = /Elwynn/.test(z) ? "alliance" : /Mulgore/.test(z) ? "horde" : null;
+    return home && home !== state.faction ? ` (${home === "alliance" ? "Alliance" : "Horde"} territory; the Faire itself serves both factions)` : ""; };
+  return [now ? `<b>Open now in ${esc(now.zone)}</b>${side(now.zone)} until Sunday, ${fmt(now.to)}.` : "The Faire is closed right now.",
+    next ? `Next: ${esc(next.zone)}${side(next.zone)}, ${fmt(next.from)}–${fmt(next.to)} (it arrives the Friday before and sets up over the weekend).` : ""].join(" ");
 }
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
