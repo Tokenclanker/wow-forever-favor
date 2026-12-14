@@ -422,7 +422,7 @@ function render() {
       <td class="num">${gold(e.cost)}${e.flags.some(f => f[0] === "thin reagents") ? `<small>top ${gold(e.top.cost)}</small>` : ""}</td>
       <td class="num">${pl(e.profit)}<small>${e.cost > 0 ? pct(e.margin) + " margin" : ""}</small></td>
       <td class="num">${market}</td>
-      <td class="num">${e.toVendor ? `${n0(e.crafts * r.qty)}` : rate(e.crafts * r.qty)}<small>${rate(e.crafts)} craft${e.crafts === 1 ? "" : "s"}</small><small title="Materials for a day's crafts plus AH deposits: gold you have out until they sell">${(g => g < 1 ? "under 1" : Math.round(g).toLocaleString("en-GB"))((e.cost + (e.toVendor ? 0 : (e.deposit || 0) * r.qty)) * e.crafts / 10000)}g tied up</small></td>
+      <td class="num">${e.toVendor ? `${n0(e.crafts * r.qty)}` : rate(e.crafts * r.qty)}<small>${rate(e.crafts)} craft${e.crafts === 1 ? "" : "s"}</small><small title="Materials for a day's crafts plus AH deposits: gold you have out until they sell">${(g => `${g < 1 ? "under " : ""}<span class="g">${Math.max(1, Math.round(g)).toLocaleString("en-GB")}<i>g</i></span>`)((e.cost + (e.toVendor ? 0 : (e.deposit || 0) * r.qty)) * e.crafts / 10000)} tied up</small></td>
       <td class="num mm-daily">${pl(e.daily)}</td>
     </tr>${open ? detail(e, sales) : ""}`;
   }).join("") || `<tr><td colspan="7" class="empty">No crafts match. Raise your skill, or lower the filters under More options.</td></tr>`;

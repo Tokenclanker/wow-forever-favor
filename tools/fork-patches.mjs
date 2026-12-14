@@ -386,7 +386,7 @@ const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards
     file: "money.js",
     marker: "tied up</small>",
     find: `<small>\${rate(e.crafts)} craft\${e.crafts === 1 ? "" : "s"}</small></td>`,
-    replace: `<small>\${rate(e.crafts)} craft\${e.crafts === 1 ? "" : "s"}</small><small title="Materials for a day's crafts plus AH deposits: gold you have out until they sell">\${(g => g < 1 ? "under 1" : Math.round(g).toLocaleString("en-GB"))((e.cost + (e.toVendor ? 0 : (e.deposit || 0) * r.qty)) * e.crafts / 10000)}g tied up</small></td>`,
+    replace: `<small>\${rate(e.crafts)} craft\${e.crafts === 1 ? "" : "s"}</small><small title="Materials for a day's crafts plus AH deposits: gold you have out until they sell">\${(g => \`\${g < 1 ? "under " : ""}<span class="g">\${Math.max(1, Math.round(g)).toLocaleString("en-GB")}<i>g</i></span>\`)((e.cost + (e.toVendor ? 0 : (e.deposit || 0) * r.qty)) * e.crafts / 10000)} tied up</small></td>`,
   },
 ];
 
