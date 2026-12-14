@@ -196,13 +196,19 @@ function render() {
   $("#market").textContent = `${PRICES.region} · ${PRICES.ruleset.name} · ${house}${state.neutral ? " + Blackwater" : ""}`;
   const stats = salesStats(SALES, [state.faction]);
   const all = rows();
-  const top = all.find(x => x.save != null);
+  // The headline only recommends what you can act on: a craft whose pattern isn't for sale (no AH listing, no vendor
+  // you can use) stays in the table for those who already know it, and is counted under the headline.
+  const usable = x => x.save != null && !(x.verdict === "craft" && x.pat?.unknown);
+  const ranked = all.filter(usable).length ? all.filter(usable) : all.filter(x => x.save != null);
+  const top = ranked[0];
+  const skipped = top ? all.filter(x => x.save != null && x.save > top.save && !usable(x)).length : 0;
   const what = x => `${VERDICT[x.verdict]().toLowerCase()}: ${state.qty} × ${esc(name(x.r.item))}`;
   $("#hero").innerHTML = top
     ? `<div class="hero-main"><div class="eyebrow">Biggest saving for ${state.qty} of an item</div>
         <div class="hero-val"><b class="pos">+${gold(Math.round(top.save))}</b> <span>saved if you ${VERDICT[top.verdict]().toLowerCase()}</span></div>
-        <div class="hero-what">${link(top.r.item)}: buy ${unit(top.buyUnit)} each · craft ${unit(top.craftUnit)} each${top.verdict === "craft" && top.pat && top.save > 0 ? (pb => ` · ${top.pat.unknown ? "pattern: no price" : `pattern ${gold(top.pat.cost)}, pays back after ${pb} crafted${pb > state.qty ? ` <span class="neg">(more than ${state.qty})</span>` : ""}`}, if you don't know it yet`)(top.pat.unknown ? 0 : Math.ceil(top.pat.cost / (top.save / state.qty))) : ""}</div></div>
-       <div class="hero-alt"><div class="eyebrow">Next</div>${all.filter(x => x.save != null).slice(1, 5).map(x =>
+        <div class="hero-what">${link(top.r.item)}: buy ${unit(top.buyUnit)} each · craft ${unit(top.craftUnit)} each${top.verdict === "craft" && top.pat && top.save > 0 ? (pb => ` · ${top.pat.unknown ? "only if you already know the pattern (it isn't for sale)" : `pattern ${gold(top.pat.cost)}, pays back after ${pb} crafted${pb > state.qty ? ` <span class="neg">(more than ${state.qty})</span>` : ""}, if you don't know it yet`}`)(top.pat.unknown ? 0 : Math.ceil(top.pat.cost / (top.save / state.qty))) : ""}</div>${skipped ? `
+        <p class="hint">${skipped} bigger saving${skipped === 1 ? " needs a pattern" : "s need patterns"} you can't buy right now; ${skipped === 1 ? "it's" : "they're"} in the table if you already know ${skipped === 1 ? "it" : "them"}.</p>` : ""}</div>
+       <div class="hero-alt"><div class="eyebrow">Next</div>${ranked.slice(1, 5).map(x =>
         `<div class="alt"><span><span class="${qcls(x.r.item)}">${esc(name(x.r.item))}</span><small>${what(x)}</small></span><b class="pos">+${gold(Math.round(x.save))}</b></div>`).join("") || `<div class="alt"><span>No others above your filter</span></div>`}</div>`
     : all.length ? `<div class="hero-main"><div class="eyebrow">Craft or buy</div><div class="hero-val">No comparison <span>for these</span></div>
         <div class="hero-what">The item or some of its materials aren't listed on your AH, so buying and crafting can't both be priced. Open a row below to see what's missing.</div></div>`

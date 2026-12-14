@@ -386,7 +386,7 @@ const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards
     file: "money.js",
     marker: "tied up</small>",
     find: `<small>\${rate(e.crafts)} craft\${e.crafts === 1 ? "" : "s"}</small></td>`,
-    replace: `<small>\${rate(e.crafts)} craft\${e.crafts === 1 ? "" : "s"}</small><small title="Materials for a day's crafts plus AH deposits: gold you have out until they sell">\${(g => \`\${g < 1 ? "under " : ""}<span class="g">\${Math.max(1, Math.round(g)).toLocaleString("en-GB")}<i>g</i></span>\`)((e.cost + (e.toVendor ? 0 : (e.deposit || 0) * r.qty)) * e.crafts / 10000)} tied up</small></td>`,
+    replace: `\${r.qty > 1 ? \`<small>\${rate(e.crafts)} craft\${e.crafts === 1 ? "" : "s"}</small>\` : ""}<small title="Materials for a day's crafts plus AH deposits: gold you have out until they sell">\${(g => \`\${g < 1 ? "under " : ""}<span class="g">\${Math.max(1, Math.round(g)).toLocaleString("en-GB")}<i>g</i></span>\`)((e.cost + (e.toVendor ? 0 : (e.deposit || 0) * r.qty)) * e.crafts / 10000)} tied up</small></td>`,
   },
   {
     // 31. Pattern payback: how many crafts the pattern's price takes to earn back, under the pattern cost in the row
@@ -394,7 +394,54 @@ const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards
     file: "money.js",
     marker: "pays back in ",
     find: `"pattern " + gold(e.pat.cost, { short: true })}</span>`,
-    replace: `"pattern " + gold(e.pat.cost, { short: true })}</span>\${!e.pat.unknown && e.pat.cost > 0 && e.profit > 0 ? (n => \`<small class="payback">pays back in \${n0(n)} craft\${n === 1 ? "" : "s"}</small>\`)(Math.ceil(e.pat.cost / e.profit)) : ""}`,
+    replace: `"pattern " + gold(e.pat.cost, { short: true })}</span>\${!e.pat.unknown && e.pat.cost > 0 && e.profit > 0 ? (n => \` · <span class="payback">pays back in \${n0(n)} craft\${n === 1 ? "" : "s"}</span>\`)(Math.ceil(e.pat.cost / e.profit)) : ""}`,
+  },
+  {
+    // 32. Money making rows in plain words: the line under "You get each" says what today's price is ("listed at",
+    //     "avg sale") instead of "you get · sold avg", and Market spells out the days of supply on its own line.
+    file: "money.js",
+    marker: "avg sale ",
+    find: `\`you get · \${e.st.avg != null && e.minList != null && e.st.avg < e.minList ? "sold avg" : e.minList != null ? "listed" : "sold avg"} \${gold(e.today)}\``,
+    replace: `\`\${e.st.avg != null && e.minList != null && e.st.avg < e.minList ? "avg sale " : e.minList != null ? "listed at " : "avg sale "}\${gold(e.today)}\``,
+  },
+  {
+    file: "money.js",
+    marker: "of supply</small>",
+    find: `<small>\${n0(e.nListed)} listed\${e.supplyDays != null && e.nListed ? \` · \${rate(e.supplyDays)} d\` : ""}</small>`,
+    replace: `<small>\${n0(e.nListed)} listed</small>\${e.supplyDays != null && e.nListed ? \`<small>\${rate(e.supplyDays)} day\${e.supplyDays === 1 ? "" : "s"} of supply</small>\` : ""}`,
+  },
+  {
+    // 33. Money making summary: the "Sales history" tile (hours of snapshots; the note under it already warns when
+    //     short) becomes the best craft that ties up under 500g a day, for players who don't want a big stake.
+    file: "money.js",
+    marker: "LOW_STAKE",
+    find: `  const profitable = rows.filter(e => e.profit > 0).length;
+`,
+    replace: `  const profitable = rows.filter(e => e.profit > 0).length;
+  const LOW_STAKE = 500 * 10000; // fork: the "small stake" tile: gold a day's crafts tie up, at most this
+  const stake = e => (e.cost + (e.toVendor ? 0 : (e.deposit || 0) * e.r.qty)) * e.crafts;
+  const small = rows.find(e => e.profit > 0 && stake(e) <= LOW_STAKE);
+`,
+  },
+  {
+    file: "money.js",
+    marker: "Best with under 500",
+    find: `    <div><span class="eyebrow">Sales history</span><b>\${SALES ? \`\${sales.hours < 10 ? sales.hours.toFixed(1) : Math.round(sales.hours)} h\` : "—"}</b><small>\${sales.ok ? "measured sales per day" : \`guessing until \${MIN_HOURS} h\`}</small></div>\`;`,
+    replace: `    <div><span class="eyebrow">Best with under 500g tied up</span><b>\${small ? (state.sort === "daily" ? pl(small.daily) : state.sort === "craft" ? pl(small.profit) : pct(small.margin)) : "—"}</b><small>\${small ? \`\${esc(small.r.name)} · \${Math.max(1, Math.round(stake(small) / 10000)).toLocaleString("en-GB")}g a day\` : "nothing profitable with a small stake"}</small></div>\`;`,
+  },
+
+  {
+    // 34. Fish schools and wreckage are modelled since fork-fish.js: the footnotes no longer say they aren't.
+    file: "index.html",
+    marker: "Fish schools and floating wreckage count",
+    find: `Schools (pools) aren't modelled.`,
+    replace: `Fish schools and floating wreckage count when "Fish schools and wreckage" is ticked (school loot from Classic server data, spawn points per zone from moonwell.su; the seconds to the next school is your estimate).`,
+  },
+  {
+    file: "money.html",
+    marker: "Fish schools and floating wreckage count",
+    find: `Schools (pools), Forever's fishing camp objects and travel time aren't modelled.`,
+    replace: `Fish schools and floating wreckage count when "Fish schools and wreckage" is ticked (school loot from Classic server data, spawn points per zone from moonwell.su; the seconds to the next school is your estimate). Forever's fishing camp objects and travel between zones aren't modelled.`,
   },
 ];
 

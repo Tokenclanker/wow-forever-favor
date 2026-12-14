@@ -19,9 +19,17 @@ for (const [page, label] of [["craft.html", "Craft or buy"], ["darkmoon.html", "
   }
 }
 
-// Shorter header tab labels so all six tabs fit (the footer and page titles keep the full names).
+// Shorter header tab labels so all six tabs fit (the footer and page titles keep the full names). On phones an
+// even shorter one (fork-theme.css swaps .tab-long for .tab-short), so no tab hides off the edge.
 const SHORT = { "Profession leveling": "Leveling", "Craftsman's Writs": "Writs" };
-for (const a of document.querySelectorAll("nav.tabs a")) if (SHORT[a.textContent.trim()]) a.textContent = SHORT[a.textContent.trim()];
+const PHONE = { "Merchant's Favor": "Favor", "Money making": "Money", "Craft or buy": "Craft", "Darkmoon Faire": "Faire" };
+for (const a of document.querySelectorAll("nav.tabs a")) {
+  const full = a.textContent.trim(), long = SHORT[full] || full, short = PHONE[full] || long;
+  if (a.querySelector(".tab-long")) continue;
+  a.title = full;
+  a.replaceChildren(Object.assign(document.createElement("span"), { className: "tab-long", textContent: long }),
+    Object.assign(document.createElement("span"), { className: "tab-short", textContent: short }));
+}
 
 const faction = () => (document.body.dataset.faction === "alliance" ? "alliance" : "horde");
 const href = id => `${BASE}${faction()}/item-${id}`;
@@ -141,3 +149,42 @@ if (castSec) {
     rerender();
   });
 }
+
+// Money making: the profession picker folds to one line ("Leatherworking 300 · Tailoring 300 · change") once you have
+// picked professions, so the answer is on screen without scrolling past ten checkboxes. Open when nothing is picked.
+(() => {
+  const fs = document.querySelector("fieldset.mm-profs"), grid = document.getElementById("profs");
+  if (!fs || !grid) return;
+  const box = Object.assign(document.createElement("details"), { className: "more mm-profs-box" });
+  const sum = document.createElement("summary");
+  fs.before(box);
+  box.append(sum, fs);
+  let decided = false;
+  const paint = () => {
+    const picked = [...grid.querySelectorAll("input[data-prof]:checked")].map(c => {
+      const sk = grid.querySelector(`[data-skill="${CSS.escape(c.dataset.prof)}"]`);
+      return `${c.dataset.prof} ${sk?.value || ""}`.trim();
+    });
+    if (!grid.children.length) return;
+    sum.innerHTML = "";
+    sum.append("My professions ", Object.assign(document.createElement("small"), {
+      textContent: picked.length ? `${picked.join(" · ")} · change` : "none picked: showing every profession at 300",
+    }));
+    if (!decided) { decided = true; box.open = !picked.length; }
+  };
+  new MutationObserver(paint).observe(grid, { childList: true });
+  grid.addEventListener("input", () => requestAnimationFrame(paint));
+  paint();
+})();
+
+// Leveling: "Copy link to this plan" next to the plan it shares, instead of alone at the bottom of the settings.
+(() => {
+  const row = document.getElementById("shareLink")?.closest(".share-row"), sum = document.getElementById("summary");
+  if (!row || !sum || !document.getElementById("stepsTable")) return;
+  row.classList.add("by-sum");
+  // Fishing-only plans hide the route panel: then the link goes under the fishing summary.
+  const route = document.getElementById("routePanel"), fish = document.getElementById("fishSummary");
+  const place = () => { const at = route?.hidden && fish ? fish : sum; if (at.nextElementSibling !== row) at.after(row); };
+  if (route) new MutationObserver(place).observe(route, { attributes: true, attributeFilter: ["hidden"] });
+  place();
+})();

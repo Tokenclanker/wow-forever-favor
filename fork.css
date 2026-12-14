@@ -72,3 +72,16 @@ table.cb td.cb-win, table.dm td.dm-best { background: var(--good-soft); box-shad
 .cb-search input { width: 100%; }
 .panel-head:has(.cb-search) { display: flex; gap: 16px 24px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; }
 .panel-head:has(.cb-search) > div:first-child { flex: 1 1 420px; }
+/* Darkmoon: a select and its number box side by side, so each control is one row high like its neighbours. */
+.dm-pair { display: flex; gap: 6px; min-width: 0; }
+.dm-pair > select { flex: 1 1 auto; min-width: 0; }
+.dm-pair > input { flex: 0 0 6.5em; min-width: 0; }
+.dm-pair > [hidden] { display: none; }
+/* Money making: folded profession picker (fork.js) */
+details.mm-profs-box { border-top: 0; padding-top: 0; margin-bottom: var(--sp-4, 16px); }
+details.mm-profs-box > summary small { font-size: var(--fs-sm, 13px); color: var(--muted); }
+details.mm-profs-box[open] > fieldset.mm-profs { margin-top: var(--sp-3, 12px); }
+details.mm-profs-box fieldset.mm-profs > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+details.mm-profs-box > summary { display: flex; flex-wrap: wrap; column-gap: 8px; row-gap: 2px; white-space: nowrap; }
+details.mm-profs-box > summary small { white-space: normal; flex: 1 1 14em; }
+@media (max-width: 760px) { details.mm-profs-box > summary small { display: inline; } }

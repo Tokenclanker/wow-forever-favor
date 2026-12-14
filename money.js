@@ -397,10 +397,13 @@ function render() {
 
   const best = rows.find(e => e.profit > 0);
   const profitable = rows.filter(e => e.profit > 0).length;
+  const LOW_STAKE = 500 * 10000; // fork: the "small stake" tile: gold a day's crafts tie up, at most this
+  const stake = e => (e.cost + (e.toVendor ? 0 : (e.deposit || 0) * e.r.qty)) * e.crafts;
+  const small = rows.find(e => e.profit > 0 && stake(e) <= LOW_STAKE);
   $("#summary").innerHTML = `
     <div class="pick"><span class="eyebrow">Best by ${{ daily: "profit per day", craft: "profit per craft", margin: "margin" }[state.sort]}</span><b>${best ? (state.sort === "daily" ? pl(best.daily) : state.sort === "craft" ? pl(best.profit) : pct(best.margin)) : "—"}</b><small>${best ? esc(best.r.name) : "nothing profitable with these settings"}</small></div>
     <div><span class="eyebrow">Profitable crafts</span><b>${profitable}</b><small>${state.all ? "showing all" : `above ${state.minProfit}s and ${state.minMargin}%`}</small></div>
-    <div><span class="eyebrow">Sales history</span><b>${SALES ? `${sales.hours < 10 ? sales.hours.toFixed(1) : Math.round(sales.hours)} h` : "—"}</b><small>${sales.ok ? "measured sales per day" : `guessing until ${MIN_HOURS} h`}</small></div>`;
+    <div><span class="eyebrow">Best with under 500g tied up</span><b>${small ? (state.sort === "daily" ? pl(small.daily) : state.sort === "craft" ? pl(small.profit) : pct(small.margin)) : "—"}</b><small>${small ? `${esc(small.r.name)} · ${Math.max(1, Math.round(stake(small) / 10000)).toLocaleString("en-GB")}g a day` : "nothing profitable with a small stake"}</small></div>`;
   $("#salesnote").innerHTML = !SALES ? `<p class="warn">Sales data could not be loaded, so demand is guessed from listings.</p>`
     : sales.ok ? (sales.hours < 48 ? `<p class="hint">Sales measured over ${Math.round(sales.hours)} h of snapshots — still a short window, treat daily rates as rough.</p>` : "")
     : `<p class="warn"><b>Not enough sales history yet</b> (${sales.hours.toFixed(1)} of ${MIN_HOURS} h). Demand is guessed as a quarter of the units listed per day and every row is marked <i>guess</i>. Measured sales take over automatically.</p>`;
@@ -412,17 +415,17 @@ function render() {
     const tags = [
       esc(r.prof),
       r.qty > 1 ? `makes ${r.qty}` : "",
-      e.pat ? `<span class="pat-txt" title="Learned from a pattern">${e.pat.unknown ? "pattern: no price" : "pattern " + gold(e.pat.cost, { short: true })}</span>${!e.pat.unknown && e.pat.cost > 0 && e.profit > 0 ? (n => `<small class="payback">pays back in ${n0(n)} craft${n === 1 ? "" : "s"}</small>`)(Math.ceil(e.pat.cost / e.profit)) : ""}` : "",
+      e.pat ? `<span class="pat-txt" title="Learned from a pattern">${e.pat.unknown ? "pattern: no price" : "pattern " + gold(e.pat.cost, { short: true })}</span>${!e.pat.unknown && e.pat.cost > 0 && e.profit > 0 ? (n => ` · <span class="payback">pays back in ${n0(n)} craft${n === 1 ? "" : "s"}</span>`)(Math.ceil(e.pat.cost / e.profit)) : ""}` : "",
     ].filter(Boolean).join(" · ") + e.flags.filter(f => f[1] !== "info").map(([t, k, why]) => ` <span class="mm-flag ${k}" title="${esc(why)}">${t}</span>`).join("");
     const market = e.toVendor ? `<span class="muted">vendor</span>`
-      : `<span title="Units taken off the AH per day: bought, or cancelled by the seller (the API can't tell them apart)">${rate(e.perDay)}/day off AH</span>${e.guess ? "*" : ""}<small>${n0(e.nListed)} listed${e.supplyDays != null && e.nListed ? ` · ${rate(e.supplyDays)} d` : ""}</small>`;
+      : `<span title="Units taken off the AH per day: bought, or cancelled by the seller (the API can't tell them apart)">${rate(e.perDay)}/day off AH</span>${e.guess ? "*" : ""}<small>${n0(e.nListed)} listed</small>${e.supplyDays != null && e.nListed ? `<small>${rate(e.supplyDays)} day${e.supplyDays === 1 ? "" : "s"} of supply</small>` : ""}`;
     return `<tr class="row${open ? " open" : ""}${e.profit <= 0 ? " mm-loss" : ""}" data-id="${r.id}" tabindex="0" aria-expanded="${open}">
       <td><div class="crate"><span class="caret">▸</span><div><b>${wh(e.id, r.name)}</b>${gateTag(r, e.pat)}${stationChip(rowStations(e))}<div class="meta mm-sub">${tags}</div></div></div></td>
-      <td class="num">${gold(e.sellUnit)}${arrow(e.tr)}<small>${e.toVendor ? "vendor price" : `you get · ${e.st.avg != null && e.minList != null && e.st.avg < e.minList ? "sold avg" : e.minList != null ? "listed" : "sold avg"} ${gold(e.today)}`}</small></td>
+      <td class="num">${gold(e.sellUnit)}${arrow(e.tr)}<small>${e.toVendor ? "vendor price" : `${e.st.avg != null && e.minList != null && e.st.avg < e.minList ? "avg sale " : e.minList != null ? "listed at " : "avg sale "}${gold(e.today)}`}</small></td>
       <td class="num">${gold(e.cost)}${e.flags.some(f => f[0] === "thin reagents") ? `<small>top ${gold(e.top.cost)}</small>` : ""}</td>
       <td class="num">${pl(e.profit)}<small>${e.cost > 0 ? pct(e.margin) + " margin" : ""}</small></td>
       <td class="num">${market}</td>
-      <td class="num">${e.toVendor ? `${n0(e.crafts * r.qty)}` : rate(e.crafts * r.qty)}<small>${rate(e.crafts)} craft${e.crafts === 1 ? "" : "s"}</small><small title="Materials for a day's crafts plus AH deposits: gold you have out until they sell">${(g => `${g < 1 ? "under " : ""}<span class="g">${Math.max(1, Math.round(g)).toLocaleString("en-GB")}<i>g</i></span>`)((e.cost + (e.toVendor ? 0 : (e.deposit || 0) * r.qty)) * e.crafts / 10000)} tied up</small></td>
+      <td class="num">${e.toVendor ? `${n0(e.crafts * r.qty)}` : rate(e.crafts * r.qty)}${r.qty > 1 ? `<small>${rate(e.crafts)} craft${e.crafts === 1 ? "" : "s"}</small>` : ""}<small title="Materials for a day's crafts plus AH deposits: gold you have out until they sell">${(g => `${g < 1 ? "under " : ""}<span class="g">${Math.max(1, Math.round(g)).toLocaleString("en-GB")}<i>g</i></span>`)((e.cost + (e.toVendor ? 0 : (e.deposit || 0) * r.qty)) * e.crafts / 10000)} tied up</small></td>
       <td class="num mm-daily">${pl(e.daily)}</td>
     </tr>${open ? detail(e, sales) : ""}`;
   }).join("") || `<tr><td colspan="7" class="empty">No crafts match. Raise your skill, or lower the filters under More options.</td></tr>`;

@@ -200,7 +200,8 @@ function render() {
       <td class="num" data-label="Per ticket">${g ? gold(Math.round(per)) : "—"}</td></tr>`).join("");
 
   $("#prizes").innerHTML = DM.prizes.map(p => `<li><b>${p.tickets}</b><span>${esc(p.name)}<small class="muted">level ${p.level}${p.note ? ` · ${esc(p.note)}` : ""}</small></span></li>`).join("");
-  $("#status").textContent = `Prices updated ${ago(PRICES.updated)}`;
+  $("#status").innerHTML = `Prices updated <b>${ago(PRICES.updated)}</b>`;
+  $("#market").textContent = `${PRICES.region} · ${PRICES.ruleset.name} · ${PRICES.factions[state.faction].house.name}${state.neutral ? " + Blackwater" : ""}`;
 }
 
 function bind() {

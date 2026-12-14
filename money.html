@@ -12,9 +12,9 @@
 <link rel="stylesheet" href="style.css?v=cc9eb510">
 <link rel="stylesheet" href="money.css?v=44f7efc3">
 <!-- stamp: written by scripts/stamp.mjs, don't edit -->
-<script type="importmap">{"imports":{"./app.js":"./app.js?v=85f71faa","./common.js":"./common.js?v=5682e622","./craft.js":"./craft.js?v=eb20c1b2","./darkmoon.js":"./darkmoon.js?v=4a2cb34f","./data/crates.js":"./data/crates.js?v=752bfb40","./data/fishing.json":"./data/fishing.json?v=ec93b57b","./data/recipes.json":"./data/recipes.json?v=24ea0f26","./data/writ-turnins.json":"./data/writ-turnins.json?v=ff05c5f6","./data/writs.js":"./data/writs.js?v=d769eae2","./favor-cost.js":"./favor-cost.js?v=f41cb8e4","./fishing.js":"./fishing.js?v=98a66e56","./fork-camp.js":"./fork-camp.js?v=a114d182","./fork-fish.js":"./fork-fish.js?v=87d3e1eb","./fork.js":"./fork.js?v=18335cf6","./leveling.js":"./leveling.js?v=8f274b9a","./money.js":"./money.js?v=c6f456a2","./writ-route.js":"./writ-route.js?v=d8d6b7b1","./writs.js":"./writs.js?v=7ad91561"}}</script>
+<script type="importmap">{"imports":{"./app.js":"./app.js?v=85f71faa","./common.js":"./common.js?v=5682e622","./craft.js":"./craft.js?v=1cf80780","./darkmoon.js":"./darkmoon.js?v=40425298","./data/crates.js":"./data/crates.js?v=752bfb40","./data/fishing.json":"./data/fishing.json?v=ec93b57b","./data/recipes.json":"./data/recipes.json?v=24ea0f26","./data/writ-turnins.json":"./data/writ-turnins.json?v=ff05c5f6","./data/writs.js":"./data/writs.js?v=d769eae2","./favor-cost.js":"./favor-cost.js?v=f41cb8e4","./fishing.js":"./fishing.js?v=98a66e56","./fork-camp.js":"./fork-camp.js?v=a114d182","./fork-fish.js":"./fork-fish.js?v=87d3e1eb","./fork.js":"./fork.js?v=4ad5f37a","./leveling.js":"./leveling.js?v=8f274b9a","./money.js":"./money.js?v=8644d405","./writ-route.js":"./writ-route.js?v=d8d6b7b1","./writs.js":"./writs.js?v=7ad91561"}}</script>
 <!-- /stamp -->
-<link rel="stylesheet" href="fork-theme.css?v=aa7d4126">
+<link rel="stylesheet" href="fork-theme.css?v=6ee36b97">
 <script>const whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>
 <script src="https://wow.zamimg.com/js/tooltips.js" defer></script>
 </head>
@@ -231,7 +231,7 @@
     <p><b>Before 6 hours of sales history</b> there is no measured rate yet, so demand is guessed as a quarter of the units listed now, per day. Those rows are marked <i>guess</i>.</p>
     <h3>Fishing</h3>
     <p>Tick <i>Fishing</i> under your professions to rank fishing spots. A cast catches something with chance (your skill + pole + lure − the spot's base skill + 5)%; nothing bites below the base skill, and nothing gets away from base + 95. Each spot catches its own mix of fish (Classic server tables, which WoW Forever's zone thresholds match), averaged over day and night; Winter Squid or Summer Bass depend on the season. For each spot the best lure is picked: it counts only when the extra catches pay for it. Spots that catch exactly the same fish at the same skill are one row ("or N more"), so you can fish whichever is most convenient.</p>
-    <p>Each fish goes to its best outlet first: the AH up to your share of its measured daily sales (after the cut, a falling price and a lost deposit, as for crafts), then cooked into a dish you can make and sold on the AH up to the dish's demand or vendored (minus the dish's other reagents and your time value per craft), then the vendor. With <i>Cook everything I can</i> every fish you have a recipe for is cooked first (the dish on the AH up to its demand, the rest of the dishes at the vendor), even when the raw fish would sell for more; each spot's details compare the three choices. Tick <i>Fish</i> under <i>I gather my own</i> to have the craft list cook your own fish, valued at what selling them raw would pay. Schools (pools), Forever's fishing camp objects and travel time aren't modelled.</p>
+    <p>Each fish goes to its best outlet first: the AH up to your share of its measured daily sales (after the cut, a falling price and a lost deposit, as for crafts), then cooked into a dish you can make and sold on the AH up to the dish's demand or vendored (minus the dish's other reagents and your time value per craft), then the vendor. With <i>Cook everything I can</i> every fish you have a recipe for is cooked first (the dish on the AH up to its demand, the rest of the dishes at the vendor), even when the raw fish would sell for more; each spot's details compare the three choices. Tick <i>Fish</i> under <i>I gather my own</i> to have the craft list cook your own fish, valued at what selling them raw would pay. Fish schools and floating wreckage count when "Fish schools and wreckage" is ticked (school loot from Classic server data, spawn points per zone from moonwell.su; the seconds to the next school is your estimate). Forever's fishing camp objects and travel between zones aren't modelled.</p>
     <h3>Reliability flags</h3>
     <p><i>few sales</i> (fewer units sold than your minimum), <i>one listing</i> (the price rests on one listing and nothing sold) and <i>price spike</i> (the recent price is over 1.5× the earlier average, which can mean manipulation) are hidden unless you tick <i>Show unreliable markets</i>. <i>thin reagents</i> (a day's reagents cost 15%+ more than the top listings), <i>oversupplied</i>, <i>reagent supply</i>, <i>price falling</i> (down 5%+ a day) and <i>supply rising</i> (50%+ more listed than 24 h ago: others are making it too) are shown as warnings. Arrows next to a price show its trend where there is history.</p>
     <h3>Patterns, stations and what's left out</h3>
@@ -258,12 +258,7 @@
     </div>
   </div>
 </footer>
-<script type="module" src="money.js?v=c6f456a2"></script>
-<script type="module" src="fork.js?v=18335cf6"></script>
-<script type="module" src="fork.js?v=18335cf6"></script>
-<script type="module" src="fork.js?v=18335cf6"></script>
-<script type="module" src="fork.js?v=18335cf6"></script>
-<script type="module" src="fork.js?v=18335cf6"></script>
-<script type="module" src="fork.js?v=18335cf6"></script>
+<script type="module" src="money.js?v=8644d405"></script>
+<script type="module" src="fork.js?v=4ad5f37a"></script>
 </body>
 </html>

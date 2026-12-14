@@ -136,3 +136,34 @@ th { font-size: 12px; font-weight: 700; }
   .tabs a { padding: 0 8px; }
   .tabs a::after { left: 8px; right: 8px; }
 }
+/* Header tabs: phone labels (fork.js) so all six fit at 360px without scrolling or a faded edge. */
+.tabs .tab-short { display: none; }
+@media (max-width: 760px) {
+  .tabs { mask-image: none; justify-content: space-between; }
+  .tabs .tab-long { display: none; }
+  .tabs .tab-short { display: inline; }
+}
+/* Headline cards: no tall empty space under the answer. The answer sits mid-card beside the "Next" list, its line
+   runs wider before wrapping, and the "Next" entries sit closer together on desktop. */
+.hero { padding-top: 18px; padding-bottom: 18px; }
+.hero-main { align-self: center; }
+.hero-what { max-width: 72ch; }
+.hero-main .hint { margin: 8px 0 0; }
+@media (min-width: 761px) {
+  .hero-alt .alt { padding: 5px 0; }
+}
+/* Leveling summary: the big answer, then the other numbers as a two-column "label · value" list instead of six
+   narrow tiles whose captions wrapped into five lines. */
+@media (min-width: 761px) {
+  .plan-sum.sum2 { grid-template-columns: minmax(240px, 1fr) 1.6fr; }
+  .sum-stats { grid-template-columns: 1fr 1fr; align-content: center; }
+  .sum-stats > div { grid-template-columns: 1fr auto; column-gap: 12px; align-items: baseline; align-content: start; border-left: 0; border-top: 1px solid var(--line); padding: 8px 14px; }
+  .sum-stats > div:nth-child(-n+2) { border-top: 0; }
+  .sum-stats > div:nth-child(even) { border-left: 1px solid var(--line); }
+  .sum-stats > div > b { grid-column: 2; grid-row: 1; text-align: right; font-size: 16px; white-space: nowrap; }
+  .sum-stats > div > .eyebrow { grid-column: 1; grid-row: 1; }
+  .sum-stats > div > small { grid-column: 1 / -1; }
+}
+/* "Copy link to this plan" sits under the answer it shares (fork.js moves it there). */
+.share-row.by-sum { justify-content: flex-end; margin: calc(-1 * var(--sp-2, 8px)) 0 var(--sp-4, 16px); }
+.plan-sum.sum2 > .sum-main { align-content: center; }
