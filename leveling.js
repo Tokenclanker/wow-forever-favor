@@ -12,6 +12,7 @@ const state = {
   // "all" used to be the default; nobody owns every pattern, so old saved "all" choices move to "buyable" once
   patterns: (v => ["all", "buyable", "quest", "vendor", "trainer"].includes(v) && !(v === "all" && !store.get("lv:patternsV2", false)) ? v : "buyable")(store.get("lv:patterns", "buyable")),
   time: store.get("lv:time", 5),
+  makeOwn: store.get("lv:makeOwn", true) !== false, // fork: craft bolts, cured hides… when that saves gold (false: buy them, counting Time per craft)
   level: store.get("lv:level", 60),
   // route shape: "afk" = fewer, longer steps (big batches); "profit" = cheapest recipe at every point
   mode: (v => ["afk", "profit", "quick", "budget"].includes(v) ? v : "afk")(store.get("lv:mode", "afk")),
@@ -493,7 +494,7 @@ function plan(future = null, usage = null, cookWant = null, { mode = state.mode,
   const timeCost = budget ? 0 : Math.max(0, Number(state.time) || 0) * 100; // silver per craft -> copper ("Least gold": gold only)
   // Buying a reagent vs crafting it (a bolt from cloth) counts INTERMEDIATE_MIN a craft, in every mode: a craft
   // that saves a copper over buying isn't worth the clicks. Skill-up steps that craft bolts are separate and unaffected.
-  const craftTime = INTERMEDIATE_MIN; // fork: a bolt is crafted when it saves 50c over buying it; Time per craft (5s by default) made every route buy bolts, cured hides and grinding stones
+  const craftTime = state.makeOwn ? INTERMEDIATE_MIN : Math.max(100, Math.max(0, Number(state.time) || 0) * 100); // fork: a bolt is crafted when it saves 50c ("Materials you can make": make them), or bought unless crafting saves more than Time per craft (buy them)
 
   // --- inventory: what earlier steps made; later steps use it before buying more ---------------
   // Each lot remembers the sale credit already counted for it, so using it undoes that credit.
@@ -1291,6 +1292,7 @@ function bind() {
   $("#patterns").onchange = e => { store.set("lv:patternsV2", true); set("patterns", e.target.value); };
   $("#spec").onchange = e => { state.spec = { ...state.spec, [state.prof]: Number(e.target.value) || 0 }; store.set("lv:spec", state.spec); render(); };
   $("#time").oninput = e => set("time", Math.max(0, Number(e.target.value) || 0));
+  $("#makeOwn").onchange = e => set("makeOwn", e.target.value === "make"); // fork
   $("#level").oninput = e => set("level", Math.max(1, Math.min(60, Number(e.target.value) || 60)));
   $("#mode").onchange = e => set("mode", e.target.value);
   $("#sellmode").onchange = e => set("sell", e.target.value);
@@ -1421,7 +1423,7 @@ function ownedHashPart() {
 }
 function planHash() {
   const q = new URLSearchParams({ p: state.prof, from: state.from, to: state.to, sell: state.sell, pat: state.patterns, f: state.faction,
-    lvl: state.level, t: state.time, wait: state.wait, m: state.mode, mine: +state.mining, bw: +state.neutral, ot: state.otOn ? state.otPts : 0 });
+    lvl: state.level, t: state.time, wait: state.wait, m: state.mode, mine: +state.mining, bw: +state.neutral, ot: state.otOn ? state.otPts : 0, mk: +state.makeOwn });
   if (fishMode()) { q.set("ff", state.ffrom); q.set("ft", state.fto); q.set("pole", state.pole); q.set("cast", state.castSec); q.set("hv", state.hourValue); q.set("cook", +state.cookCatch); }
   if (state.excluded.size) q.set("ex", [...state.excluded].join("."));
   if (state.spec[state.prof]) q.set("sp", state.spec[state.prof]);
@@ -1449,7 +1451,7 @@ function applyHash() {
   const pat = pick("pat", ["buyable", "quest", "vendor", "trainer", "all"]);
   if (pat) { store.set("lv:patternsV2", true); put("patterns", pat); }
   put("faction", pick("f", ["alliance", "horde"]), "faction");
-  put("level", num("lvl", 1, 60)); put("time", num("t", 0, 1e6, false));
+  put("level", num("lvl", 1, 60)); put("time", num("t", 0, 1e6, false)); put("makeOwn", bool("mk"));
   const w = num("wait", 1, 7); put("wait", [1, 3, 7].includes(w) ? w : null);
   put("mode", pick("m", ["afk", "profit", "quick", "budget"])); put("mining", bool("mine")); put("neutral", bool("bw"), "neutral");
   const ot = num("ot", 0, 5); if (ot != null) { put("otOn", ot > 0); if (ot > 0) put("otPts", ot); }
@@ -1522,7 +1524,7 @@ async function load() {
     $("#prof").innerHTML = names.map(n => `<option ${n === state.prof ? "selected" : ""}>${esc(n)}</option>`).join("");
     $("#ffrom").value = state.ffrom; $("#fto").value = state.fto; $("#pole").value = String(state.pole); $("#castsec").value = state.castSec; $("#hourval").value = state.hourValue; $("#cookcatch").checked = state.cookCatch;
     $("#from").value = state.from; $("#to").value = state.to;
-    $("#patterns").value = state.patterns; $("#time").value = state.time; $("#level").value = state.level; $("#mode").value = state.mode; $("#sellmode").value = state.sell; $("#mining").checked = state.mining; $("#neutral").checked = state.neutral;
+    $("#patterns").value = state.patterns; $("#time").value = state.time; $("#makeOwn").value = state.makeOwn ? "make" : "buy"; $("#level").value = state.level; $("#mode").value = state.mode; $("#sellmode").value = state.sell; $("#mining").checked = state.mining; $("#neutral").checked = state.neutral;
     $("#otOn").checked = state.otOn; $("#otPts").value = String(state.otPts);
     $("#status").innerHTML = `Prices updated <b>${ago(PRICES.updated)}</b> · recipes from client build ${esc(REC.build)}`;
     bind(); render();

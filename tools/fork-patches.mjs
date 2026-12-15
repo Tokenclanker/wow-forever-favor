@@ -475,9 +475,61 @@ const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards
   },
   {
     file: "index.html",
-    marker: "is crafted whenever that saves at least 50c",
+    marker: "Materials you can make\": a bolt",
     find: `Time per craft makes the route prefer fewer crafts, and buy a reagent like a bolt instead of crafting it when crafting saves less than that. "Least gold" ignores it.`,
-    replace: `Time per craft makes the route prefer fewer crafts ("Least gold" ignores it). A reagent you can make yourself, like a bolt or a cured hide, is crafted whenever that saves at least 50c over buying it.`,
+    replace: `Time per craft makes the route prefer fewer crafts ("Least gold" ignores it). "Materials you can make": a bolt, cured hide or grinding stone is crafted from its raw material whenever that saves at least 50c (save gold), or bought ready-made unless crafting saves more than your Time per craft (save time).`,
+  },
+  {
+    // 37. Leveling: "Materials you can make" (More options): make bolts, cured hides, grinding stones when that saves
+    //     50c (default, patch 36), or buy them ready-made unless crafting saves more than Time per craft (the
+    //     original rule). Saved as lv:makeOwn and in shared links as mk.
+    file: "leveling.js",
+    marker: `makeOwn: store.get`,
+    find: `  time: store.get("lv:time", 5),
+`,
+    replace: `  time: store.get("lv:time", 5),
+  makeOwn: store.get("lv:makeOwn", true) !== false, // fork: craft bolts, cured hides… when that saves gold (false: buy them, counting Time per craft)
+`,
+  },
+  {
+    file: "leveling.js",
+    marker: `state.makeOwn ? INTERMEDIATE_MIN`,
+    find: `  const craftTime = INTERMEDIATE_MIN; // fork: a bolt is crafted when it saves 50c over buying it; Time per craft (5s by default) made every route buy bolts, cured hides and grinding stones`,
+    replace: `  const craftTime = state.makeOwn ? INTERMEDIATE_MIN : Math.max(100, Math.max(0, Number(state.time) || 0) * 100); // fork: a bolt is crafted when it saves 50c ("Materials you can make": make them), or bought unless crafting saves more than Time per craft (buy them)`,
+  },
+  {
+    file: "leveling.js",
+    marker: `$("#makeOwn").onchange`,
+    find: `  $("#time").oninput = e => set("time", Math.max(0, Number(e.target.value) || 0));
+`,
+    replace: `  $("#time").oninput = e => set("time", Math.max(0, Number(e.target.value) || 0));
+  $("#makeOwn").onchange = e => set("makeOwn", e.target.value === "make"); // fork
+`,
+  },
+  {
+    file: "leveling.js",
+    marker: `$("#makeOwn").value =`,
+    find: `$("#time").value = state.time; `,
+    replace: `$("#time").value = state.time; $("#makeOwn").value = state.makeOwn ? "make" : "buy"; `,
+  },
+  {
+    file: "leveling.js",
+    marker: `mk: +state.makeOwn`,
+    find: `ot: state.otOn ? state.otPts : 0 });`,
+    replace: `ot: state.otOn ? state.otPts : 0, mk: +state.makeOwn });`,
+  },
+  {
+    file: "leveling.js",
+    marker: `put("makeOwn", bool("mk"))`,
+    find: `put("level", num("lvl", 1, 60)); put("time", num("t", 0, 1e6, false));`,
+    replace: `put("level", num("lvl", 1, 60)); put("time", num("t", 0, 1e6, false)); put("makeOwn", bool("mk"));`,
+  },
+  {
+    file: "index.html",
+    marker: `id="makeOwn"`,
+    find: `<div class="ctl ctl-num"><label for="time">Time per craft (silver)</label><input id="time" type="number" min="0" step="1" value="5" aria-describedby="time-help"></div>`,
+    replace: `<div class="ctl ctl-num"><label for="time">Time per craft (silver)</label><input id="time" type="number" min="0" step="1" value="5" aria-describedby="time-help"></div>
+        <div class="ctl"><label for="makeOwn">Materials you can make</label><select id="makeOwn" aria-describedby="time-help"><option value="make">Make them to save gold</option><option value="buy">Buy them to save time</option></select></div>`,
   },
 ];
 
