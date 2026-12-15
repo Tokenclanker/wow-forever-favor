@@ -122,7 +122,7 @@ function levelCap() {
 //   Gold is all it weighs: "Time per craft" is ignored, and a step switch costs BUDGET_SWITCH points' worth (not
 //   AFK_SWITCH) with runs from BUDGET_MIN_RUN points, so short cheap runs such as Bolts of Linen / Mageweave are taken.
 const MAX_CRAFTS_PER_POINT = 3;
-const INTERMEDIATE_MIN = 100; // copper: least an intermediate craft "costs" when deciding buy vs craft
+const INTERMEDIATE_MIN = 50; // copper: what an intermediate craft "costs" when deciding buy vs craft (fork: intermediates cost 50c, not Time per craft)
 const BUDGET_CREDIT = 0.7, BUDGET_SWITCH = 3, BUDGET_MIN_RUN = 5;
 const AFK_STICK = 0.45, AFK_MIN_RUN = 15, AFK_HORIZON = 40, AFK_SWITCH = 10, AFK_SLOW = 2, AFK_MERGE = 5, AFK_RISK = 0.1;
 const stickMin = s => 20 + s; // copper per point: 40c at skill 20, 1s 20c at 100, 2s 70c at 250
@@ -491,10 +491,9 @@ function plan(future = null, usage = null, cookWant = null, { mode = state.mode,
   const demand = new Map(); // reagents this route uses (for the next pass)
   const futureLeft = future ? new Map(future) : null;
   const timeCost = budget ? 0 : Math.max(0, Number(state.time) || 0) * 100; // silver per craft -> copper ("Least gold": gold only)
-  // Buying a reagent vs crafting it (a bolt from cloth) always counts the time per craft, in every mode, and at
-  // least INTERMEDIATE_MIN: a craft that saves a copper over buying isn't worth the clicks. Skill-up steps that
-  // craft bolts are separate and unaffected.
-  const craftTime = Math.max(INTERMEDIATE_MIN, Math.max(0, Number(state.time) || 0) * 100);
+  // Buying a reagent vs crafting it (a bolt from cloth) counts INTERMEDIATE_MIN a craft, in every mode: a craft
+  // that saves a copper over buying isn't worth the clicks. Skill-up steps that craft bolts are separate and unaffected.
+  const craftTime = INTERMEDIATE_MIN; // fork: a bolt is crafted when it saves 50c over buying it; Time per craft (5s by default) made every route buy bolts, cured hides and grinding stones
 
   // --- inventory: what earlier steps made; later steps use it before buying more ---------------
   // Each lot remembers the sale credit already counted for it, so using it undoes that credit.

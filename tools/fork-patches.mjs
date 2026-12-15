@@ -451,6 +451,34 @@ const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards
     find: `: vsProfit ? (vsProfit.extra > 0 ? \`\${gold(vsProfit.extra)} more than\` : "no dearer than") + \` "Most profit" (\${vsProfit.steps} steps)\` : "fewer, longer steps"}`,
     replace: `: vsProfit ? (vsProfit.extra > 0 ? \`"Most profit" nets \${gold(vsProfit.extra)} more, in \${vsProfit.steps} steps\` : \`nets as much as "Most profit" (\${vsProfit.steps} steps)\`) : "fewer, longer steps"}`,
   },
+  {
+    // 36. Leveling: buying an intermediate (a bolt, a cured hide, a grinding stone) vs crafting it counted the
+    //     "Time per craft" setting, 5s by default, so routes bought them even when crafting from the raw
+    //     material saved silver (players with two crafting professions buy the cloth either way). Now a fixed 50c
+    //     a craft. Measured 1-300 NA Horde 2026-12-15: Tailoring nets +8g (all bolts made), Engineering +20g,
+    //     Leatherworking and Blacksmithing +1-2g, steps about the same.
+    file: "leveling.js",
+    marker: "fork: intermediates cost 50c",
+    find: `const INTERMEDIATE_MIN = 100; // copper: least an intermediate craft "costs" when deciding buy vs craft`,
+    replace: `const INTERMEDIATE_MIN = 50; // copper: what an intermediate craft "costs" when deciding buy vs craft (fork: intermediates cost 50c, not Time per craft)`,
+  },
+  {
+    file: "leveling.js",
+    marker: "fork: a bolt is crafted when it saves 50c",
+    find: `  // Buying a reagent vs crafting it (a bolt from cloth) always counts the time per craft, in every mode, and at
+  // least INTERMEDIATE_MIN: a craft that saves a copper over buying isn't worth the clicks. Skill-up steps that
+  // craft bolts are separate and unaffected.
+  const craftTime = Math.max(INTERMEDIATE_MIN, Math.max(0, Number(state.time) || 0) * 100);`,
+    replace: `  // Buying a reagent vs crafting it (a bolt from cloth) counts INTERMEDIATE_MIN a craft, in every mode: a craft
+  // that saves a copper over buying isn't worth the clicks. Skill-up steps that craft bolts are separate and unaffected.
+  const craftTime = INTERMEDIATE_MIN; // fork: a bolt is crafted when it saves 50c over buying it; Time per craft (5s by default) made every route buy bolts, cured hides and grinding stones`,
+  },
+  {
+    file: "index.html",
+    marker: "is crafted whenever that saves at least 50c",
+    find: `Time per craft makes the route prefer fewer crafts, and buy a reagent like a bolt instead of crafting it when crafting saves less than that. "Least gold" ignores it.`,
+    replace: `Time per craft makes the route prefer fewer crafts ("Least gold" ignores it). A reagent you can make yourself, like a bolt or a cured hide, is crafted whenever that saves at least 50c over buying it.`,
+  },
 ];
 
 let applied = 0, failed = 0;
