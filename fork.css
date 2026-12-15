@@ -109,3 +109,9 @@ details.mm-profs-box > summary small { white-space: normal; flex: 1 1 14em; }
 .ff-later { color: var(--muted); }
 .ff-more + .ff-more { margin-top: var(--sp-2, 8px); }
 .tag.ff-thin { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft); }
+/* Writs route: /way waypoint buttons (fork-writs.js) */
+.rt-who .rt-way { margin-left: 8px; padding: 1px 8px; font-size: 12px; vertical-align: 1px; }
+.rt-way.copied, .rt-ways .copied { color: var(--good, #4caf50); }
+.rt-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 var(--sp-3, 12px); }
+.rt-ways .hint { margin: 0; }
+textarea.way-box { display: block; width: 100%; margin-top: 6px; font: 12px/1.4 ui-monospace, monospace; }
