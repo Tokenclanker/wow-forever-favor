@@ -7,7 +7,7 @@ const SEL = 'a[href*="wowhead.com/forever/item="]';
 
 const css = document.createElement("link");
 css.rel = "stylesheet";
-css.href = "fork.css?v=2026-12-14b"; // bump when fork.css changes
+css.href = "fork.css?v=2026-12-15d"; // bump when fork.css changes
 document.head.append(css);
 
 // Fork-only pages in the header tabs and footer tool list of every page.
@@ -188,3 +188,6 @@ if (castSec) {
   if (route) new MutationObserver(place).observe(route, { attributes: true, attributeFilter: ["hidden"] });
   place();
 })();
+
+// Merchant's Favor page: "Favor recipes that sell" (fork-favor.js), under the crate table.
+if (document.querySelector('script[src^="app.js"]')) import("./fork-favor.js");

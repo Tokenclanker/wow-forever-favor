@@ -86,3 +86,26 @@ details.mm-profs-box > summary { display: flex; flex-wrap: wrap; column-gap: 8px
 details.mm-profs-box > summary small { white-space: normal; flex: 1 1 14em; }
 @media (max-width: 760px) { details.mm-profs-box > summary small { display: inline; } }
 @media (max-width: 760px) { .controls .ctl:has(> .dm-pair) { flex-basis: 100%; } }
+/* Merchant's Favor: "Favor recipes that sell" (fork-favor.js) */
+.ff .faint { color: var(--faint); }
+.ff-table tr.ff-row { cursor: pointer; }
+.ff-table td.num small, .ff-table .meta small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+.ff-detail p { margin: 6px 0; font-size: 13.5px; }
+.ff-more { margin-top: var(--sp-3, 12px); }
+.ff-list { margin: 8px 0 0; padding-left: 18px; font-size: 13.5px; columns: 2 22em; column-gap: 28px; }
+.ff-list li { break-inside: avoid; margin: 2px 0; }
+.ff-notes { margin: var(--sp-3, 12px) 0 0; padding-left: 18px; font-size: 13.5px; }
+.ff-notes li { margin: 4px 0; }
+@media (max-width: 760px) {
+  .ff-table tr.ff-row { grid-template-columns: auto auto 1fr; grid-template-areas: "name name name" "p o d"; column-gap: 16px; }
+  .ff-table tr.ff-row td.c-name { grid-area: name; }
+  .ff-table tr.ff-row td.ff-p { grid-area: p; }
+  .ff-table tr.ff-row td.ff-o { grid-area: o; }
+  .ff-table tr.ff-row td.ff-d { grid-area: d; text-align: right; font-size: inherit; }
+  .ff-table td.num small { display: block; margin-left: 0; }
+  .ff-table td[data-label]::before { display: block; }
+}
+.ff-sub { font-size: 15px; margin: var(--sp-4, 16px) 0 var(--sp-2, 8px); }
+.ff-later { color: var(--muted); }
+.ff-more + .ff-more { margin-top: var(--sp-2, 8px); }
+.tag.ff-thin { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft); }
