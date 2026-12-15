@@ -1,7 +1,8 @@
-// Fork: waypoints on the Writs page's daily route. Each hand-in gets a "/way" button that copies
-//   /way #1443 26.18, 76.36 Sar'theris Striker (Desolace)
-// (TomTom's format: #uiMapID, then x, y in the zone's 0-100 coordinates) and the route a "Copy all waypoints"
-// button. Reads the route that writ-route.js draws, so the original route code is unchanged; if its markup
+// Fork: map pins on the Writs page's daily route. Each hand-in gets a "Map pin" button that copies a /script line;
+// pasted into chat it prints a clickable map-pin link (no addon needed):
+//   /script DEFAULT_CHAT_FRAME:AddMessage("\124cffffff00\124Hworldmap:1443:2618:7636\124h[\124A:Waypoint-MapPin-ChatIcon:13:13:0:0\124a Sar'theris Striker (Desolace) Map Pin]\124h\124r");
+// worldmap:<uiMapID>:<x × 100>:<y × 100>. The route gets a "Copy all map pins" button (one line per hand-in;
+// the longest is about 210 characters, under chat's 255). Reads the route that writ-route.js draws, so the original route code is unchanged; if its markup
 // changes, the buttons just don't appear.
 
 // uiMapIDs of the hand-in zones. Classic zones and Mount Hyjal: the Craftman's Helper addon's map table
@@ -21,9 +22,12 @@ const MAP = {
 
 const route = document.getElementById("route");
 
+const lua = t => t.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\|/g, "\\124"); // inside a Lua "string"
 const wayOf = (zone, name, coords) => {
   const id = MAP[zone];
-  return `/way ${id ? `#${id} ` : ""}${coords} ${name} (${zone})`;
+  const [x, y] = coords.split(",").map(v => Math.round(parseFloat(v) * 100));
+  if (!id) return null; // a pin needs the zone's map; every hand-in zone has one today
+  return `/script DEFAULT_CHAT_FRAME:AddMessage("\\124cffffff00\\124Hworldmap:${id}:${x}:${y}\\124h[\\124A:Waypoint-MapPin-ChatIcon:13:13:0:0\\124a ${lua(name)} (${lua(zone)}) Map Pin]\\124h\\124r");`;
 };
 
 async function copy(text, btn) {
@@ -49,13 +53,14 @@ function decorate() {
       const name = who.querySelector("b")?.textContent.trim(), coords = who.querySelector(".muted")?.textContent.trim();
       if (!zone || !name || !/^\d+(\.\d+)?, \d+(\.\d+)?$/.test(coords || "")) continue;
       const line = wayOf(zone, name, coords);
+      if (!line) continue;
       // "Copy all" leaves out hand-ins whose writs are all ticked done today
       const writs = who.closest(".rt-npc")?.querySelectorAll(".rt-writ") || [];
       if (!writs.length || [...writs].some(w => !w.classList.contains("done"))) all.push(line);
       if (who.querySelector(".rt-way")) continue;
-      const b = Object.assign(document.createElement("button"), { type: "button", className: "chip rt-way", textContent: "/way" });
-      b.title = `Copy: ${line}`;
-      b.setAttribute("aria-label", `Copy waypoint for ${name}`);
+      const b = Object.assign(document.createElement("button"), { type: "button", className: "chip rt-way", textContent: "Map pin" });
+      b.title = "Copy a /script line: paste it into chat, then click the link it prints to pin the spot on your map";
+      b.setAttribute("aria-label", `Copy a map pin for ${name}`);
       b.onclick = () => copy(line, b);
       who.querySelector(".muted").after(b);
     }
@@ -65,8 +70,8 @@ function decorate() {
   if (!bar) {
     bar = document.createElement("div");
     bar.className = "export-btns rt-ways";
-    bar.innerHTML = `<button type="button" class="chip">Copy all waypoints</button>
-      <span class="hint">One <code>/way</code> line per hand-in still to do, in route order (TomTom's format). Paste them into chat one at a time, or into a macro.</span>`;
+    bar.innerHTML = `<button type="button" class="chip">Copy all map pins</button>
+      <span class="hint">One line per hand-in still to do, in route order. Paste a line into chat and press Enter: it prints a link, and clicking the link pins the spot on your map. Chat takes one line at a time.</span>`;
     const first = route.querySelector(".rt-stop");
     (first?.parentElement || route).before(bar);
   }
