@@ -123,12 +123,15 @@ const QUEST_OFFSET = 169800;
   // The script writes a short code into the chat box (chat text itself can't be copied without an addon): one hex
   // digit per 4 quests from lo, bit b set = quest lo + 4i + b completed. 150 writs = 38 digits.
   const digits = Math.ceil((hi - lo + 1) / 4);
-  const script = `/run local s="" for i=0,${digits - 1} do local v=0 for b=0,3 do if C_QuestLog.IsQuestFlaggedCompleted(${lo}+i*4+b) then v=v+2^b end end s=s..format("%x",v) end ChatFrame_OpenChat("WFF:"..s)`;
+  // Uses whichever quest-check function the client has, prints the code (shows up in chat logs too) and opens the
+  // chat box with it a moment later: opened straight away it closed again with the /run line that was just sent.
+  // 244 characters, under chat's 255.
+  const script = `/run local f,s=IsQuestFlaggedCompleted or C_QuestLog.IsQuestFlaggedCompleted,"WFF:" for i=0,${digits - 1} do local v=0 for b=0,3 do v=v+(f(${lo}+i*4+b) and 2^b or 0) end s=s..format("%x",v) end print(s) C_Timer.After(.2,function()ChatFrame_OpenChat(s)end)`;
   const box = document.createElement("details");
   box.className = "more rt-import";
   box.innerHTML = `<summary>Mark writs you've done <small>check script or chat log</small></summary>
     <div class="rt-import-body">
-      <p class="hint">Writs can be done once, so done ones should leave the route. Copy the check script, paste it into chat in game and press Enter: it puts a short code ("WFF:…") in your chat box. Press Ctrl+A, Ctrl+C, then Escape, and paste the code below. A chat log with "Craftsman's Writ: … completed." lines works too. Ticks are kept per faction in this browser: run it on the character you plan for.</p>
+      <p class="hint">Writs can be done once, so done ones should leave the route. Copy the check script, paste it into chat in game and press Enter: it prints a short code ("WFF:…") and opens your chat box with it. Press Ctrl+A, Ctrl+C, then Escape, and paste the code below (or paste a chat log that has the printed line). A chat log with "Craftsman's Writ: … completed." lines works too. Ticks are kept per faction in this browser: run it on the character you plan for.</p>
       <div class="export-btns"><button type="button" class="chip" data-imp="copy">Copy check script</button><span class="copy-msg" role="status" aria-live="polite" data-imp-msg></span></div>
       <textarea rows="3" spellcheck="false" data-imp-text aria-label="Check script output or chat log" placeholder="WFF:0400…   or   Craftsman's Writ: Shadow Oil completed."></textarea>
       <div class="export-btns"><button type="button" class="chip" data-imp="mark">Mark them done</button></div>
