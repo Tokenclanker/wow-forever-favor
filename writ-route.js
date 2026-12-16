@@ -3,6 +3,7 @@
 // "How the daily route works" block on writs.html repeats them, so change both together.
 import { $, store, esc, gold, makeBook, buyCost, consume, acquire, wh, aucList, copyToClipboard } from "./common.js";
 import { WRITS } from "./data/writs.js";
+import { planGold, pouch, pouchTile } from "./fork-writ-gold.js"; // fork: Coin Pouch gold, "Most gold in N minutes"
 
 export const RUN_SPEED = 7;        // yards per second on foot
 export const MOUNT = [[40, 1.6]]; // character level -> ground speed factor (Apprentice Riding; 100% riding costs 1,000g, so it is not assumed)
@@ -217,7 +218,7 @@ const towns = f => [...new Set(Object.values(T.taxi).filter(t => t.f.includes(f[
 const hearthName = f => towns(f).includes(S.hearth[f]) ? S.hearth[f] : "";
 // A route with ticks is kept as it was until the reset, so new prices don't reshuffle it half way.
 const runKey = f => "wr:run:" + f;
-const savedRun = f => { const r = store.get(runKey(f), null); return r?.day === dayKey() ? r : null; };
+const savedRun = f => store.get(runKey(f), null); // fork: writs are one-time since the 2026-12-08 hotfix, so ticks never clear
 
 export const turnIn = id => { const w = T?.writs[id]; return w ? T.npcs[w[0]] : null; };
 
@@ -282,7 +283,7 @@ export function drawRoute(ctx) {
         const p = single(w.id, ctx);
         if (p) cands.push(cand(w, p));
       }
-      route = planRoute(net, cands, { start, goal: S.goal, perSec, hearth });
+      route = (S.goal < 0 ? planGold : planRoute)(net, cands, { start, goal: S.goal, perSec, hearth }); // fork: a negative goal = most gold in that many minutes
       if (!route) break;
       // price the whole set together; a writ the AH can't fill any more is left out and the route planned again
       const ps = priceSet(route.set.map(c => c.id), ctx), gone = route.set.filter(c => !ps.get(c.id));
@@ -296,17 +297,17 @@ export function drawRoute(ctx) {
   LAST = { faction, route };
 
   const skipNote = S.skip.size ? ` <button class="linkbtn" id="rtUnskip">Bring back ${S.skip.size} skipped writ${S.skip.size > 1 ? "s" : ""}</button>` : "";
-  const doneNote = done.size ? ` <button class="linkbtn" id="rtClear">Clear today's ticks</button>` : "";
-  if (!route) { $("#route").innerHTML = `<p class="empty">${lowLevel === placed.length ? `No route at level ${S.level}: every known turn-in is in a zone made for a higher level.` : "No route: no writ with a known turn-in can be priced with these settings."}${skipNote}${doneNote}</p>`; return; }
+  const doneNote = done.size ? ` <button class="linkbtn" id="rtClear">Clear all ticks</button>` : "";
+  if (!route) { $("#route").innerHTML = `<p class="empty">${lowLevel === placed.length ? `No route at level ${S.level}: every known turn-in is in a zone made for a higher level.` : S.goal < 0 ? "No route: no writ you haven't done has a Coin Pouch worth more than it costs right now." : "No route: no writ with a known turn-in can be priced with these settings."}${skipNote}${doneNote}</p>`; return; }
 
-  const short = !locked && route.rep < S.goal ? `<p class="warn">Only ${route.rep} reputation can be reached today with these settings.</p>` : "";
-  const own1 = own === "have" ? `<p class="hint">This assumes you hold every writ below. Press ✕ on the ones you don't have, or set Writs to "Buy them on the AH" at the top.</p>` : "";
+  const short = !locked && route.rep < S.goal ? `<p class="warn">Only ${route.rep} reputation can be reached with these settings.</p>` : "";
+  const own1 = own === "have" && S.goal < 0 ? `<p class="warn">"I already have them" is set, so the writs' own prices aren't counted: the gold after pouches is only right if you hold every writ below. Set Writs to "Buy them on the AH" at the top to plan with buying them.</p>` : own === "have" ? `<p class="hint">This assumes you hold every writ below. Press ✕ on the ones you don't have, or set Writs to "Buy them on the AH" at the top.</p>` : "";
   const how = { ground: S.level >= 40 ? "ride" : "run", fly: "fly", boat: "boat", zeppelin: "zeppelin" };
   const leg = l => l.how === "hearth" ? `<b>hearthstone</b> to ${esc(l.to.n)} <span class="muted">${mins(l.secs)}</span>` : `${how[l.how]} to ${esc(l.to.n)}${l.to.npc ? "" : l.how === "ground" ? l.to.taxi ? " flight master" : ` ${l.to.dock} dock` : ""} <span class="muted">${mins(l.secs)}</span>`;
   const writRow = c => `<li class="rt-writ${done.has(c.id) ? " done" : ""}">
-      <label><input type="checkbox" data-done="${c.id}"${done.has(c.id) ? " checked" : ""} aria-label="${esc(name(c.w.item))} writ done today"></label>
+      <label><input type="checkbox" data-done="${c.id}"${done.has(c.id) ? " checked" : ""} aria-label="${esc(name(c.w.item))} writ done"></label>
       <div><b>${c.w.qty > 1 ? c.w.qty + " × " : ""}${wh(c.w.item, name(c.w.item))}</b>
-        <div class="meta"><span class="tier t-${c.w.rank.toLowerCase()}">${c.w.rank}</span> · ${c.rep} rep · ${wh(c.id, "writ")}${own === "buy" && c.p.writ != null ? ` ${gold(c.p.writ)}` : ""}</div></div>
+        <div class="meta"><span class="tier t-${c.w.rank.toLowerCase()}">${c.w.rank}</span> · ${c.rep} rep · pouch ~${gold(pouch(c.w.rank))} · ${wh(c.id, "writ")}${own === "buy" && c.p.writ != null ? ` ${gold(c.p.writ)}` : ""}</div></div>
       <span class="num">${c.p.gone ? `<span class="muted">not listed now</span>` : gold(c.cost)}</span>
       ${locked ? "" : `<button class="x" data-skip="${c.id}" title="Skip this writ" aria-label="Skip the ${esc(name(c.w.item))} writ">✕</button>`}</li>`;
   const stop = (s, i) => `<li class="rt-stop">
@@ -349,15 +350,16 @@ export function drawRoute(ctx) {
     <div class="plan-sum">
       <div class="pick"><span class="eyebrow">Reputation</span><b>${route.rep}</b><small>${route.set.length} writs, ${route.stops.length} stop${route.stops.length > 1 ? "s" : ""}${locked ? `, ${left} left` : ""}</small></div>
       <div><span class="eyebrow">Cost</span><b>${gold(route.cost)}</b><small>${gold(route.cost / route.rep * 100)} per 100 rep</small></div>
-      <div><span class="eyebrow">Time (estimate)</span><b>${about(route.secs)}</b><small>${mins(route.travel)} of it travel, one way</small></div>
+      ${pouchTile(route)}
+      <div><span class="eyebrow">${S.goal < 0 ? "Travel and hand-ins (est.)" : "Time (estimate)"}</span><b>${about(route.secs)}</b><small>${mins(route.travel)} of it travel, one way</small></div>
     </div>
     ${short}${own1}
     <details class="more" data-route-shop${shopOpen ? " open" : ""}><summary>Shopping list <small>before you leave ${esc(startName(faction))}</small></summary><div class="rt-shop">${shop || `<p class="hint">Nothing left to get.</p>`}</div>${exportBox}</details>
     <ol class="rt-stops">${route.stops.map(stop).join("")}</ol>
     ${next}
     ${hb ? `<p class="hint">${route.hearthAt >= 0 ? `The hearthstone at stop ${route.stops.findIndex(s => s.npcs.some(n => n.npc === route.order[route.hearthAt])) + 1} saves ${isFinite(route.hearthSave) ? about(route.hearthSave) : "the only way there"}. It is then on cooldown for an hour, so you can't hearth home from ${esc(route.stops.at(-1).zone)}.` : `The hearthstone doesn't save 3 minutes anywhere on the way: keep it to go back to ${esc(hb)} at the end.`}</p>` : ""}
-    <p class="hint">${locked ? `Route kept from your first tick today. <button class="linkbtn" id="rtNew">Plan another without the done ones</button>` : ""}${doneNote}${skipNote}</p>
-    <p class="hint">Left out: ${unknown} writ${unknown === 1 ? "" : "s"} whose turn-in nobody has published yet${lowLevel ? `, ${lowLevel} in zones above level ${S.level}` : ""}. Ticks clear at ${String(RESET_UTC).padStart(2, "0")}:00 UTC, which is an assumption.</p>`;
+    <p class="hint">${locked ? `Route kept from your first tick. <button class="linkbtn" id="rtNew">Plan another without the done ones</button>` : ""}${doneNote}${skipNote}</p>
+    <p class="hint">Left out: ${unknown} writ${unknown === 1 ? "" : "s"} whose turn-in nobody has published yet${lowLevel ? `, ${lowLevel} in zones above level ${S.level}` : ""}. Since the 8 December hotfix each writ can be done once: ticked writs stay done (in this browser) and drop out of every route.</p>`;
   $("[data-route-shop]").ontoggle = e => { shopOpen = e.target.open; };
 }
 let shopOpen = false, SINGLES = null, EXPORT = { auc: "", txt: "" }, copyTimer = 0;

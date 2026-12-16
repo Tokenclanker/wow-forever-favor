@@ -531,6 +531,164 @@ const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards
     replace: `<div class="ctl ctl-num"><label for="time">Time per craft (silver)</label><input id="time" type="number" min="0" step="1" value="5" aria-describedby="time-help"></div>
         <div class="ctl"><label for="makeOwn">Materials you can make</label><select id="makeOwn" aria-describedby="time-help"><option value="make">Make them to save gold</option><option value="buy">Buy them to save time</option></select></div>`,
   },
+  {
+    // 38-41. Craftsman's Writs after the 2026-12-08 hotfix: one-time quests, 175/225/300 reputation, Coin Pouch up to
+    //     1g / 2g 50s / 6g. Reputation × the Diplomat legacy talent (+2% a rank). Route ticks never clear, a
+    //     "Most gold in 30 min / 1 hour" goal (fork-writ-gold.js), pouch gold in the route summary and rows.
+    file: "data/writs.js",
+    marker: `WRIT_REP_BASE`,
+    find: `export const WRIT_REP = { Journeyman: 75, Expert: 125, Artisan: 200 };`,
+    replace: `// fork: hotfix 2026-12-08 (writs are one-time, 175/225/300 reputation), times the Diplomat legacy talent
+// (+2% reputation a rank, 5 ranks), saved as "wff:diplomat" by fork-writs.js.
+export const DIPLOMAT_RANK = (() => { try { return Math.max(0, Math.min(5, Number(JSON.parse(globalThis.localStorage?.getItem("wff:diplomat") ?? "0")) || 0)); } catch { return 0; } })();
+export const WRIT_REP_BASE = { Journeyman: 175, Expert: 225, Artisan: 300 };
+export const WRIT_REP = Object.fromEntries(Object.entries(WRIT_REP_BASE).map(([k, v]) => [k, Math.round(v * (1 + 0.02 * DIPLOMAT_RANK))]));`,
+  },
+  {
+    file: "writ-route.js",
+    marker: `fork-writ-gold.js`,
+    find: `import { WRITS } from "./data/writs.js";`,
+    replace: `import { WRITS } from "./data/writs.js";
+import { planGold, pouch, pouchTile } from "./fork-writ-gold.js"; // fork: Coin Pouch gold, "Most gold in N minutes"`,
+  },
+  {
+    file: "writ-route.js",
+    marker: `ticks never clear`,
+    find: `const savedRun = f => { const r = store.get(runKey(f), null); return r?.day === dayKey() ? r : null; };`,
+    replace: `const savedRun = f => store.get(runKey(f), null); // fork: writs are one-time since the 2026-12-08 hotfix, so ticks never clear`,
+  },
+  {
+    file: "writ-route.js",
+    marker: `S.goal < 0 ? planGold : planRoute`,
+    find: `route = planRoute(net, cands, { start, goal: S.goal, perSec, hearth });`,
+    replace: `route = (S.goal < 0 ? planGold : planRoute)(net, cands, { start, goal: S.goal, perSec, hearth }); // fork: a negative goal = most gold in that many minutes`,
+  },
+  {
+    file: "writ-route.js",
+    marker: `\${pouchTile(route)}`,
+    find: `<div><span class="eyebrow">Cost</span><b>\${gold(route.cost)}</b><small>\${gold(route.cost / route.rep * 100)} per 100 rep</small></div>`,
+    replace: `<div><span class="eyebrow">Cost</span><b>\${gold(route.cost)}</b><small>\${gold(route.cost / route.rep * 100)} per 100 rep</small></div>
+      \${pouchTile(route)}`,
+  },
+  {
+    file: "writ-route.js",
+    marker: `rep · pouch ~`,
+    find: `<span class="tier t-\${c.w.rank.toLowerCase()}">\${c.w.rank}</span> · \${c.rep} rep · `,
+    replace: `<span class="tier t-\${c.w.rank.toLowerCase()}">\${c.w.rank}</span> · \${c.rep} rep · pouch ~\${gold(pouch(c.w.rank))} · `,
+  },
+  {
+    file: "writ-route.js",
+    marker: `Clear all ticks`,
+    find: `<button class="linkbtn" id="rtClear">Clear today's ticks</button>`,
+    replace: `<button class="linkbtn" id="rtClear">Clear all ticks</button>`,
+  },
+  {
+    file: "writ-route.js",
+    marker: `Route kept from your first tick.`,
+    find: `Route kept from your first tick today.`,
+    replace: `Route kept from your first tick.`,
+  },
+  {
+    file: "writ-route.js",
+    marker: `writ done"></label>`,
+    find: `aria-label="\${esc(name(c.w.item))} writ done today"></label>`,
+    replace: `aria-label="\${esc(name(c.w.item))} writ done"></label>`,
+  },
+  {
+    file: "writ-route.js",
+    marker: `each writ can be done once: ticked`,
+    find: `. Ticks clear at \${String(RESET_UTC).padStart(2, "0")}:00 UTC, which is an assumption.</p>`,
+    replace: `. Since the 8 December hotfix each writ can be done once: ticked writs stay done (in this browser) and drop out of every route.</p>`,
+  },
+  {
+    file: "writs.html",
+    marker: `<h2 id="routeHead">Writ route</h2>`,
+    find: `        <h2 id="routeHead">Daily route</h2>
+        <p>The cheapest writs to hand in today, in the order that takes the least time.</p>`,
+    replace: `        <h2 id="routeHead">Writ route</h2>
+        <p>Writs you haven't done yet, in the order that takes the least time: the cheapest way to a reputation goal, or the most gold in 30 minutes or an hour.</p>`,
+  },
+  {
+    file: "writs.html",
+    marker: `Most gold in 30 min`,
+    find: `<div class="ctl"><label for="rtGoal">Reputation today</label><select id="rtGoal"><option>300</option>`,
+    replace: `<div class="ctl"><label for="rtGoal">Goal</label><select id="rtGoal"><option value="-30">Most gold in 30 min</option><option value="-60">Most gold in 1 hour</option><option>300</option>`,
+  },
+  {
+    file: "writs.html",
+    marker: `<b>Most gold.</b>`,
+    find: `<p><b>Time is an estimate.</b>`,
+    replace: `<p><b>Most gold.</b> "Most gold in 30 min" or "1 hour" picks writs whose Coin Pouch is worth more than they cost, and fits as much pouch gold minus cost as it can into that time, travel and hand-ins included. Since the 8 December hotfix a pouch pays up to 1g (Journeyman), 2g 50s (Expert) or 6g (Artisan); the route counts 87% of that, the average of the first 21 pouches we saw (an estimate). Its 30 minutes or an hour count travel and hand-ins only, not shopping or crafting before you leave, and "An hour is worth" isn't used. With "I already have them" the writs' own prices aren't counted: choose "Buy them on the AH" unless you really hold them.</p>
+    <p><b>Time is an estimate.</b>`,
+  },
+  {
+    file: "writs.html",
+    marker: `<b>Done.</b> Ticked writs stay done`,
+    find: `<p><b>Done today.</b> Your first tick keeps the route as it is until the daily reset. The reset time for Forever isn't documented; 04:00 UTC (listed for EU retail) is assumed. Ticks are saved in this browser only.</p>`,
+    replace: `<p><b>Done.</b> Ticked writs stay done: since the 8 December hotfix each writ can be done once. Your first tick keeps the route as it is; "Plan another without the done ones" starts a new one. "Mark writs you've done" ticks many at once from a check script or a chat log. Ticks are saved in this browser, one list per faction.</p>`,
+  },
+  {
+    file: "writs.html",
+    marker: `Coin Pouch of up to 1g`,
+    find: `<li><b>Reward.</b> Journeyman 75, Expert 125, Artisan 200 reputation with the Azeroth Commerce Authority (Alliance) or Durotar Supply and Logistics (Horde), often plus a small coin pouch (about 35s for Journeyman). Writs give no Merchant's Favor.</li>`,
+    replace: `<li><b>Reward.</b> Journeyman 175, Expert 225, Artisan 300 reputation with the Azeroth Commerce Authority (Alliance) or Durotar Supply and Logistics (Horde) (hotfix 8 December; the Diplomat legacy talent adds 2% a rank), and a Coin Pouch of up to 1g, 2g 50s or 6g for Artisan. Expert writs need character level 20, Artisan 35. Writs give no Merchant's Favor.</li>`,
+  },
+  {
+    file: "writs.html",
+    marker: `can be completed once (hotfix`,
+    find: `<li><b>Limits.</b> Each specific writ can be completed once per day; different writs can be done the same day.`,
+    replace: `<li><b>Limits.</b> Each specific writ can be completed once (hotfix 8 December; before, once a day).`,
+  },
+  {
+    file: "writs.html",
+    marker: `Reputation and pouch caps are from Blizzard`,
+    find: `Coin pouch values and the daily rule come from early guides and may change; one guide says one writ of each rank per day instead. Blizzard's hotfixes up to December 1, 2026 list no change to writ reputation; since November 17`,
+    replace: `Reputation and pouch caps are from Blizzard's 8 December 2026 hotfix notes; the 87% pouch average is from 21 pouches, an estimate. Since November 17`,
+  },
+  {
+    file: "writs.js",
+    marker: `<small>one-time\${`,
+    find: `<small>once a day\${state.own === "have"`,
+    replace: `<small>one-time\${state.own === "have"`,
+  },
+  {
+    // 42. Writs after the hotfix, review fixes: no "today"/"Daily route" wording left, a clear warning when "Most
+    //     gold" runs with "I already have them", an empty-route message for the gold goals, time label.
+    file: "writs.html",
+    marker: `How the writ route works`,
+    find: `<summary>How the daily route works</summary>`,
+    replace: `<summary>How the writ route works</summary>`,
+  },
+  {
+    file: "writs.js",
+    marker: `receipts are for reputation beyond your writs`,
+    find: `Do the day's writs first: the Daily route above is usually cheaper, and receipts are for reputation beyond it.`,
+    replace: `Do your writs first: the Writ route above is usually cheaper, and receipts are for reputation beyond your writs.`,
+  },
+  {
+    file: "writ-route.js",
+    marker: `can be reached with these settings.</p>`,
+    find: `reputation can be reached today with these settings.</p>`,
+    replace: `reputation can be reached with these settings.</p>`,
+  },
+  {
+    file: "writ-route.js",
+    marker: `has a Coin Pouch worth more than it costs`,
+    find: `"No route: no writ with a known turn-in can be priced with these settings."`,
+    replace: `S.goal < 0 ? "No route: no writ you haven't done has a Coin Pouch worth more than it costs right now." : "No route: no writ with a known turn-in can be priced with these settings."`,
+  },
+  {
+    file: "writ-route.js",
+    marker: `writs' own prices aren't counted`,
+    find: `const own1 = own === "have" ? \`<p class="hint">This assumes you hold every writ below.`,
+    replace: `const own1 = own === "have" && S.goal < 0 ? \`<p class="warn">"I already have them" is set, so the writs' own prices aren't counted: the gold after pouches is only right if you hold every writ below. Set Writs to "Buy them on the AH" at the top to plan with buying them.</p>\` : own === "have" ? \`<p class="hint">This assumes you hold every writ below.`,
+  },
+  {
+    file: "writ-route.js",
+    marker: `Travel and hand-ins (est.)`,
+    find: `<div><span class="eyebrow">Time (estimate)</span>`,
+    replace: `<div><span class="eyebrow">\${S.goal < 0 ? "Travel and hand-ins (est.)" : "Time (estimate)"}</span>`,
+  },
 ];
 
 let applied = 0, failed = 0;
@@ -540,6 +698,8 @@ for (const p of PATCHES) {
   if (text.includes(p.marker)) continue;
   const n = text.split(p.find).length - 1;
   if (n !== 1) { console.error(`::error::fork patch for ${p.file} (${p.marker}): anchor found ${n} times; redo this fix by hand`); failed++; continue; }
+  // a patch whose marker isn't in its own replacement would apply again on every run (the daily sync re-runs this)
+  if (!p.replace.includes(p.marker)) { console.error(`::error::fork patch for ${p.file} (${p.marker}): the marker isn't in the replacement, so it would apply again on every run`); failed++; continue; }
   files[p.file] = text.replace(p.find, p.replace);
   applied++;
 }

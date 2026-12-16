@@ -5,6 +5,9 @@
 // the longest is about 210 characters, under chat's 255). Reads the route that writ-route.js draws, so the original route code is unchanged; if its markup
 // changes, the buttons just don't appear.
 
+import { store, loadJson } from "./common.js";
+import { WRITS, WRIT_REP, WRIT_REP_BASE } from "./data/writs.js";
+
 // uiMapIDs of the hand-in zones. Classic zones and Mount Hyjal: the Craftman's Helper addon's map table
 // (github.com/emsw0rth/craftmanshelper, CraftmansHelper/Zones.lua). Riverglades: guildorder.com's Forever map
 // pages (riverglades-2548, built from game data build 69913; one source).
@@ -84,3 +87,80 @@ if (route) {
   decorate();
   obs.observe(route, { childList: true, subtree: true });
 }
+
+// --- Diplomat legacy talent: +2% reputation a rank (5 ranks). Saved as "wff:diplomat"; data/writs.js (fork
+// patch) reads it when the page loads; a change here updates the writ reputation in place and redraws.
+
+const redrawAll = () => document.getElementById("bonus")?.dispatchEvent(new Event("change")); // writs.js re-renders table and route
+const redrawRoute = () => document.getElementById("rtLevel")?.dispatchEvent(new Event("change"));
+
+(() => {
+  const bonus = document.getElementById("bonus")?.closest(".ctl");
+  if (!bonus || !WRIT_REP_BASE) return;
+  const ctl = document.createElement("div");
+  ctl.className = "ctl";
+  ctl.innerHTML = `<label for="diplomat">Diplomat (legacy talent)</label><select id="diplomat">${[0, 1, 2, 3, 4, 5].map(n => `<option value="${n}">${n ? `Rank ${n} (+${n * 2}% reputation)` : "None"}</option>`).join("")}</select>`;
+  bonus.after(ctl);
+  const sel = ctl.querySelector("select");
+  sel.value = String(Math.max(0, Math.min(5, Number(store.get("diplomat", 0)) || 0)));
+  sel.onchange = () => {
+    const n = Number(sel.value);
+    store.set("diplomat", n);
+    for (const k of Object.keys(WRIT_REP_BASE)) WRIT_REP[k] = Math.round(WRIT_REP_BASE[k] * (1 + 0.02 * n));
+    for (const w of WRITS) w.rep = WRIT_REP[w.rank];
+    redrawAll();
+  };
+  const small = document.querySelector('details[data-remember="writs-more"] > summary small');
+  if (small && !/Diplomat/.test(small.textContent)) small.textContent += " · Diplomat";
+})();
+
+// --- "Mark writs you've done": writs are one-time, so a check script (or a chat log) ticks them all at once.
+// Writ item id = quest id + 169800 (checked: Blue Overalls writ 264048 is quest 94248).
+const QUEST_OFFSET = 169800;
+(() => {
+  if (!route || !WRITS?.length) return;
+  const ids = WRITS.map(w => w.id), lo = Math.min(...ids) - QUEST_OFFSET, hi = Math.max(...ids) - QUEST_OFFSET;
+  // The script writes a short code into the chat box (chat text itself can't be copied without an addon): one hex
+  // digit per 4 quests from lo, bit b set = quest lo + 4i + b completed. 150 writs = 38 digits.
+  const digits = Math.ceil((hi - lo + 1) / 4);
+  const script = `/run local s="" for i=0,${digits - 1} do local v=0 for b=0,3 do if C_QuestLog.IsQuestFlaggedCompleted(${lo}+i*4+b) then v=v+2^b end end s=s..format("%x",v) end ChatFrame_OpenChat("WFF:"..s)`;
+  const box = document.createElement("details");
+  box.className = "more rt-import";
+  box.innerHTML = `<summary>Mark writs you've done <small>check script or chat log</small></summary>
+    <div class="rt-import-body">
+      <p class="hint">Writs can be done once, so done ones should leave the route. Copy the check script, paste it into chat in game and press Enter: it puts a short code ("WFF:…") in your chat box. Press Ctrl+A, Ctrl+C, then Escape, and paste the code below. A chat log with "Craftsman's Writ: … completed." lines works too. Ticks are kept per faction in this browser: run it on the character you plan for.</p>
+      <div class="export-btns"><button type="button" class="chip" data-imp="copy">Copy check script</button><span class="copy-msg" role="status" aria-live="polite" data-imp-msg></span></div>
+      <textarea rows="3" spellcheck="false" data-imp-text aria-label="Check script output or chat log" placeholder="WFF:0400…   or   Craftsman's Writ: Shadow Oil completed."></textarea>
+      <div class="export-btns"><button type="button" class="chip" data-imp="mark">Mark them done</button></div>
+    </div>`;
+  route.before(box);
+  let msgTimer = 0;
+  const msg = (t, clearAfter = 0) => { clearTimeout(msgTimer); box.querySelector("[data-imp-msg]").textContent = t; if (clearAfter) msgTimer = setTimeout(() => msg(""), clearAfter); };
+  box.querySelector('[data-imp="copy"]').onclick = async e => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(script); ok = true; } catch { /* below */ }
+    if (ok) msg("Copied", 2000);
+    else { const t = box.querySelector("[data-imp-text]"); t.value = script; t.focus(); t.select(); msg("Couldn't copy: press Ctrl+C on the selected text"); }
+  };
+  box.querySelector('[data-imp="mark"]').onclick = async () => {
+    const text = box.querySelector("[data-imp-text]").value.replace(/[\u2018\u2019]/g, "'");
+    const found = new Set();
+    for (const m of text.matchAll(/WFF:([0-9a-f]+)/gi)) [...m[1]].forEach((h, i) => { const v = parseInt(h, 16); for (let b = 0; b < 4; b++) if (v & (1 << b)) { const id = lo + i * 4 + b + QUEST_OFFSET; if (ids.includes(id)) found.add(id); } });
+    for (const m of text.matchAll(/\b9\d{4}\b/g)) { const q = +m[0]; if (q >= lo && q <= hi && ids.includes(q + QUEST_OFFSET)) found.add(q + QUEST_OFFSET); }
+    const names = [...text.matchAll(/Craftsman's Writ: (.+?) completed/g)].map(m => m[1].trim());
+    if (names.length) {
+      const items = (await loadJson("data/recipes.json")).items, byName = new Map();
+      for (const id of ids) { const n = items[id]?.n?.replace(/^Craftsman's Writ: /, ""); if (n) byName.set(n.toLowerCase(), id); }
+      for (const n of names) { const id = byName.get(n.toLowerCase()); if (id) found.add(id); }
+    }
+    if (!found.size) { msg("No writs found in that text"); return; }
+    const f = document.body.dataset.faction || store.get("faction", "horde"), key = "run:" + f;
+    const run = store.get("wr:" + key, null) || { day: 0, ids: [], order: [], done: [] };
+    const before = new Set(run.done || []);
+    run.done = [...new Set([...before, ...found])];
+    store.set("wr:" + key, run);
+    const added = run.done.length - before.size;
+    msg(`Marked ${added} writ${added === 1 ? "" : "s"} done${found.size > added ? ` (${found.size - added} already were)` : ""}`);
+    redrawRoute();
+  };
+})();

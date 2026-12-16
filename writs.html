@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&display=swap">
 <link rel="stylesheet" href="style.css?v=cc9eb510">
 <!-- stamp: written by scripts/stamp.mjs, don't edit -->
-<script type="importmap">{"imports":{"./app.js":"./app.js?v=85f71faa","./common.js":"./common.js?v=5682e622","./craft.js":"./craft.js?v=c4b2f123","./darkmoon.js":"./darkmoon.js?v=23c468b9","./data/crates.js":"./data/crates.js?v=752bfb40","./data/fishing.json":"./data/fishing.json?v=ec93b57b","./data/recipes.json":"./data/recipes.json?v=24ea0f26","./data/writ-turnins.json":"./data/writ-turnins.json?v=ff05c5f6","./data/writs.js":"./data/writs.js?v=d769eae2","./favor-cost.js":"./favor-cost.js?v=f41cb8e4","./fishing.js":"./fishing.js?v=98a66e56","./fork-camp.js":"./fork-camp.js?v=a114d182","./fork-favor.js":"./fork-favor.js?v=ca63200d","./fork-fish.js":"./fork-fish.js?v=87d3e1eb","./fork-writs.js":"./fork-writs.js?v=3eac2d01","./fork.js":"./fork.js?v=b4e08da2","./leveling.js":"./leveling.js?v=8d742c8e","./money.js":"./money.js?v=cf329560","./writ-route.js":"./writ-route.js?v=d8d6b7b1","./writs.js":"./writs.js?v=7ad91561"}}</script>
+<script type="importmap">{"imports":{"./app.js":"./app.js?v=85f71faa","./common.js":"./common.js?v=5682e622","./craft.js":"./craft.js?v=c4b2f123","./darkmoon.js":"./darkmoon.js?v=23c468b9","./data/crates.js":"./data/crates.js?v=752bfb40","./data/fishing.json":"./data/fishing.json?v=ec93b57b","./data/recipes.json":"./data/recipes.json?v=24ea0f26","./data/writ-turnins.json":"./data/writ-turnins.json?v=ff05c5f6","./data/writs.js":"./data/writs.js?v=82112508","./favor-cost.js":"./favor-cost.js?v=f41cb8e4","./fishing.js":"./fishing.js?v=98a66e56","./fork-camp.js":"./fork-camp.js?v=a114d182","./fork-favor.js":"./fork-favor.js?v=ca63200d","./fork-fish.js":"./fork-fish.js?v=87d3e1eb","./fork-writ-gold.js":"./fork-writ-gold.js?v=64b222e9","./fork-writs.js":"./fork-writs.js?v=9594bd85","./fork.js":"./fork.js?v=09351d7a","./leveling.js":"./leveling.js?v=8d742c8e","./money.js":"./money.js?v=cf329560","./writ-route.js":"./writ-route.js?v=1f094882","./writs.js":"./writs.js?v=7f9b01a8"}}</script>
 <!-- /stamp -->
 <link rel="stylesheet" href="fork-theme.css?v=6ee36b97">
 <script>const whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>
@@ -82,12 +82,12 @@
   <section class="panel" aria-labelledby="routeHead">
     <div class="panel-head">
       <div>
-        <h2 id="routeHead">Daily route</h2>
-        <p>The cheapest writs to hand in today, in the order that takes the least time.</p>
+        <h2 id="routeHead">Writ route</h2>
+        <p>Writs you haven't done yet, in the order that takes the least time: the cheapest way to a reputation goal, or the most gold in 30 minutes or an hour.</p>
       </div>
     </div>
     <div class="controls rt-controls">
-      <div class="ctl"><label for="rtGoal">Reputation today</label><select id="rtGoal"><option>300</option><option>500</option><option>750</option><option>1000</option><option>1500</option><option>2000</option><option>3000</option></select></div>
+      <div class="ctl"><label for="rtGoal">Goal</label><select id="rtGoal"><option value="-30">Most gold in 30 min</option><option value="-60">Most gold in 1 hour</option><option>300</option><option>500</option><option>750</option><option>1000</option><option>1500</option><option>2000</option><option>3000</option></select></div>
       <div class="ctl"><label for="rtStart">Start in</label><select id="rtStart"></select></div>
       <div class="ctl"><label for="rtHearth">Hearthstone set to</label><select id="rtHearth"></select></div>
       <div class="ctl ctl-num"><label for="rtLevel">Character level</label><input id="rtLevel" type="number" min="10" max="60" step="1"></div>
@@ -123,13 +123,14 @@
   </section>
 
   <details class="explain">
-    <summary>How the daily route works</summary>
+    <summary>How the writ route works</summary>
     <p><b>What it picks.</b> It uses the prices, faction, professions and AH settings above. It looks for the set of writs that reaches your reputation goal with the lowest total of gold plus time, counting your time at "An hour is worth". A far-away stop is only included when its writs are cheap enough to pay for the trip. A higher value gives fewer, closer stops; 0 ignores travel. It is a good route found by trying many combinations, not a proven best one.</p>
+    <p><b>Most gold.</b> "Most gold in 30 min" or "1 hour" picks writs whose Coin Pouch is worth more than they cost, and fits as much pouch gold minus cost as it can into that time, travel and hand-ins included. Since the 8 December hotfix a pouch pays up to 1g (Journeyman), 2g 50s (Expert) or 6g (Artisan); the route counts 87% of that, the average of the first 21 pouches we saw (an estimate). Its 30 minutes or an hour count travel and hand-ins only, not shopping or crafting before you leave, and "An hour is worth" isn't used. With "I already have them" the writs' own prices aren't counted: choose "Buy them on the AH" unless you really hold them.</p>
     <p><b>Time is an estimate.</b> Flights: the length of the flight path in the game client at 32 yards a second, plus 30 seconds per flight. Boats and zeppelins: half a round of waiting plus the ride, from the client's ship paths at 30 yards a second. On the ground: straight-line distance × 1.3 inside a zone or × 1.5 into the next zone, at 7 yards a second on foot and 60% faster from level 40 (Apprentice Riding; the 100% mount is not assumed). Hills, fights, other players and swimming aren't counted, so a short ride over a mountain can take longer. 20 seconds per hand-in.</p>
     <p><b>Assumptions.</b> You know all your faction's flight paths. Everything is bought or crafted before you leave the start, and the route ends at the last NPC. Class portals, the Deeprun Tram and the Powderfuse Port flight master aren't used. Zones made for a higher level than yours are left out.</p>
     <p><b>Hearthstone.</b> When you set where it is bound, the route may use it once, on the leg where it saves the most time, and only when that is at least 3 minutes (otherwise keep it to go home): 10 seconds to cast, then on from that town. Its 1 hour cooldown allows only one use. The inn is taken to be at the town's flight master, so a few minutes' walk in a big city isn't counted. Only towns with a flight master are listed: bound somewhere else, pick the nearest one. When it saves nothing on the way, keep it to go home at the end.</p>
     <p><b>Where the turn-ins come from.</b> NPC and coordinates for 94 writs are from their <a href="https://foreverchanges.pro/quests/crafting">foreverchanges.pro</a> quest pages, recorded in game by players. For 46 more they come from the <a href="https://github.com/emsw0rth/craftmanshelper">Craftman's Helper</a> addon (marked "1 source"). The other 10, all Artisan, aren't published anywhere we found and are never in a route. Writs open to both factions are assumed to end at the same NPC for both.</p>
-    <p><b>Done today.</b> Your first tick keeps the route as it is until the daily reset. The reset time for Forever isn't documented; 04:00 UTC (listed for EU retail) is assumed. Ticks are saved in this browser only.</p>
+    <p><b>Done.</b> Ticked writs stay done: since the 8 December hotfix each writ can be done once. Your first tick keeps the route as it is; "Plan another without the done ones" starts a new one. "Mark writs you've done" ticks many at once from a check script or a chat log. Ticks are saved in this browser, one list per faction.</p>
   </details>
 
   <details class="explain notes">
@@ -137,12 +138,12 @@
     <ol>
       <li><b>Get a writ.</b> Sealed Journeyman's, Expert's and Artisan's Writ envelopes drop from mobs from level 10, including inside dungeons (fixed November 9). Opening one gives a random writ of that rank. Writs and envelopes are tradeable, so you can also buy them on the auction house.</li>
       <li><b>Deliver the item.</b> Each writ starts a quest to deliver one crafted item (Crafted Solid Shot needs 200) to an NPC. You don't need the profession: buying the item works too.</li>
-      <li><b>Reward.</b> Journeyman 75, Expert 125, Artisan 200 reputation with the Azeroth Commerce Authority (Alliance) or Durotar Supply and Logistics (Horde), often plus a small coin pouch (about 35s for Journeyman). Writs give no Merchant's Favor.</li>
-      <li><b>Limits.</b> Each specific writ can be completed once per day; different writs can be done the same day. A Forger's Quill (15 Merchant's Favor at Honored) rerolls a writ into another of the same rank.</li>
+      <li><b>Reward.</b> Journeyman 175, Expert 225, Artisan 300 reputation with the Azeroth Commerce Authority (Alliance) or Durotar Supply and Logistics (Horde) (hotfix 8 December; the Diplomat legacy talent adds 2% a rank), and a Coin Pouch of up to 1g, 2g 50s or 6g for Artisan. Expert writs need character level 20, Artisan 35. Writs give no Merchant's Favor.</li>
+      <li><b>Limits.</b> Each specific writ can be completed once (hotfix 8 December; before, once a day). A Forger's Quill (15 Merchant's Favor at Honored) rerolls a writ into another of the same rank.</li>
       <li><b>Your first crate or writ</b> also completes <em>Shipping Label</em>: 2,000 reputation and 50 Merchant's Favor, once per character.</li>
     </ol>
     <h3>About the table</h3>
-    <p>Writs tagged for the other faction are hidden. The "Writ" column is the AH price of the writ itself; it only counts toward the total when you choose to buy writs. Writ data from the live client (build 1.60.1.70862) via foreverchanges.pro and Wowhead Forever; no writ item changed in build 1.60.1.71139. Coin pouch values and the daily rule come from early guides and may change; one guide says one writ of each rank per day instead. Blizzard's hotfixes up to December 1, 2026 list no change to writ reputation; since November 17 the Golden Scale Gauntlets writ points to the right NPC for the turn-in.</p>
+    <p>Writs tagged for the other faction are hidden. The "Writ" column is the AH price of the writ itself; it only counts toward the total when you choose to buy writs. Writ data from the live client (build 1.60.1.70862) via foreverchanges.pro and Wowhead Forever; no writ item changed in build 1.60.1.71139. Reputation and pouch caps are from Blizzard's 8 December 2026 hotfix notes; the 87% pouch average is from 21 pouches, an estimate. Since November 17 the Golden Scale Gauntlets writ points to the right NPC for the turn-in.</p>
   </details>
 </main>
 
@@ -163,7 +164,7 @@
     </div>
   </div>
 </footer>
-<script type="module" src="writs.js?v=7ad91561"></script>
-<script type="module" src="fork.js?v=b4e08da2"></script>
+<script type="module" src="writs.js?v=7f9b01a8"></script>
+<script type="module" src="fork.js?v=09351d7a"></script>
 </body>
 </html>

@@ -80,10 +80,10 @@ function favorPane(rc, cheapestWrit) {
   const missing = !e ? `<p class="warn">No empty Waylaid Crates are listed right now, so a receipt has nothing to go on. Crates you loot yourself work too.</p>`
     : !r ? `<p class="warn">No crate can be filled from the auction house right now, so Favor can't be priced. With Favor you already have, 100 reputation costs only the empty crates below.</p>` : "";
   return `<div class="panel-head"><div><h2>${FACTION[state.faction]} reputation for Merchant's Favor</h2>
-      <p>A Forged Delivery Receipt turns an empty Waylaid Crate into a Notarized Shipping Container, worth ${RECEIPT.rep} reputation. Do the day's writs first: the Daily route above is usually cheaper, and receipts are for reputation beyond it.</p></div></div>
+      <p>A Forged Delivery Receipt turns an empty Waylaid Crate into a Notarized Shipping Container, worth ${RECEIPT.rep} reputation. Do your writs first: the Writ route above is usually cheaper, and receipts are for reputation beyond your writs.</p></div></div>
     <div class="plan-sum">
       <div class="pick"><span class="eyebrow">Per 100 rep</span><b>${gold(rc.per100)}</b><small>${per(RECEIPT.favor)} Favor earned with gold + ${per(1)} empty crates</small></div>
-      <div><span class="eyebrow">Cheapest single writ</span><b>${gold(cheapestWrit?.per100)}</b><small>once a day${state.own === "have" ? ", writ you already have" : ", writ bought too"}${cmp ? " · " + cmp : ""}</small></div>
+      <div><span class="eyebrow">Cheapest single writ</span><b>${gold(cheapestWrit?.per100)}</b><small>one-time${state.own === "have" ? ", writ you already have" : ", writ bought too"}${cmp ? " · " + cmp : ""}</small></div>
       <div><span class="eyebrow">Only the empty crates</span><b>${gold(rc.ownPer100)}</b><small>per 100 rep, spending ${per(RECEIPT.favor)} Favor you already have</small></div>
     </div>
     ${missing}

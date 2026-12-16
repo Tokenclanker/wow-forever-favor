@@ -115,3 +115,8 @@ details.mm-profs-box > summary small { white-space: normal; flex: 1 1 14em; }
 .rt-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 var(--sp-3, 12px); }
 .rt-ways .hint { margin: 0; }
 textarea.way-box { display: block; width: 100%; margin-top: 6px; font: 12px/1.4 ui-monospace, monospace; }
+/* Writs: "Mark writs you've done" (fork-writs.js) */
+details.rt-import { margin: 0 0 var(--sp-3, 12px); }
+.rt-import-body { display: grid; gap: 8px; margin-top: 8px; }
+.rt-import-body .hint { margin: 0; }
+.rt-import-body textarea { width: 100%; font: 12px/1.4 ui-monospace, monospace; }
