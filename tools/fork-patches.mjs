@@ -689,6 +689,87 @@ import { planGold, pouch, pouchTile } from "./fork-writ-gold.js"; // fork: Coin 
     find: `<div><span class="eyebrow">Time (estimate)</span>`,
     replace: `<div><span class="eyebrow">\${S.goal < 0 ? "Travel and hand-ins (est.)" : "Time (estimate)"}</span>`,
   },
+  {
+    // 43. Luremaster (Legacy talent: 25% / 50% chance of an extra fish while a lure is active), set next to the pole by
+    //     fork.js and counted by fork-fish.js: a lure option's catch is worth the extra fish, the route's fish counts
+    //     include them, the link carries the rank ("lm"). Skill-ups are unchanged (they count catches, not fish).
+    file: "leveling.js",
+    marker: 'lureExtra, lureNote',
+    find: 'import { extraCatches, schoolTime } from "./fork-fish.js"; // fork: Forever-only catches\n',
+    replace: 'import { extraCatches, schoolTime } from "./fork-fish.js"; // fork: Forever-only catches\nimport { lureYield, lureExtra, lureNote, luremaster, setLuremaster } from "./fork-fish.js"; // fork: Luremaster\n',
+  },
+  {
+    file: "leveling.js",
+    marker: 'lureExtra(FISH, yields.get(sp)',
+    find: 'value: cpp * perCatch.get(sp), lure:',
+    replace: 'value: cpp * (perCatch.get(sp) + lureExtra(FISH, yields.get(sp), o.lure, id => unit(id) + bonus(id))), lure:',
+  },
+  {
+    file: "leveling.js",
+    marker: 'lureYield(FISH, yields.get(best.sp)',
+    find: 'for (const [id, n] of yields.get(best.sp)) if (cookLeft.has(id))',
+    replace: 'for (const [id, n] of lureYield(FISH, yields.get(best.sp), best.o.lure)) if (cookLeft.has(id))',
+  },
+  {
+    file: "leveling.js",
+    marker: 'lureYield(FISH, yields.get(st.sp)',
+    find: 'for (const [id, n] of yields.get(st.sp)) { const u',
+    replace: 'for (const [id, n] of lureYield(FISH, yields.get(st.sp), st.o.lure)) { const u',
+  },
+  {
+    file: "leveling.js",
+    marker: '(+${st.o.bonus}${lureNote()})',
+    find: '(+${st.o.bonus})</span>',
+    replace: '(+${st.o.bonus}${lureNote()})</span>',
+  },
+  {
+    file: "leveling.js",
+    marker: 'q.set("lm", luremaster())',
+    find: 'q.set("cook", +state.cookCatch); }',
+    replace: 'q.set("cook", +state.cookCatch); q.set("lm", luremaster()); }',
+  },
+  {
+    file: "leveling.js",
+    marker: 'setLuremaster(num("lm"',
+    find: 'put("cookCatch", bool("cook"));',
+    replace: 'put("cookCatch", bool("cook")); if (has("lm")) setLuremaster(num("lm", 0, 2));',
+  },
+  {
+    file: "money.js",
+    marker: 'lureYield, lureNote',
+    find: 'import { extraCatches, schoolTime } from "./fork-fish.js"; // fork: Forever-only catches\n',
+    replace: 'import { extraCatches, schoolTime } from "./fork-fish.js"; // fork: Forever-only catches\nimport { lureYield, lureNote } from "./fork-fish.js"; // fork: Luremaster\n',
+  },
+  {
+    file: "money.js",
+    marker: 'sell(lureYield(FISH, yieldPer, o.lure)',
+    find: 'const { items, gross } = sell(yieldPer, catches, state.fishUse);',
+    replace: 'const { items, gross } = sell(lureYield(FISH, yieldPer, o.lure), catches, state.fishUse);',
+  },
+  {
+    file: "money.js",
+    marker: 'lureYield(FISH, yieldPer, best.o.lure)',
+    find: 'sell(yieldPer, best.catches, m)',
+    replace: 'sell(lureYield(FISH, yieldPer, best.o.lure), best.catches, m)',
+  },
+  {
+    file: "money.js",
+    marker: '(+${e.o.bonus}${lureNote()})',
+    find: '(+${e.o.bonus})</span>',
+    replace: '(+${e.o.bonus}${lureNote()})</span>',
+  },
+  {
+    file: "money.html",
+    marker: 'extra fish from Luremaster',
+    find: 'For each spot the best lure is picked: it counts only when the extra catches pay for it.',
+    replace: 'For each spot the best lure is picked: it counts only when the extra catches pay for it, plus the extra fish from Luremaster if you set that Legacy talent next to the pole (counted as one more of the fish caught on 25% or 50% of catches; chests, junk and gear aren\'t doubled).',
+  },
+  {
+    file: "index.html",
+    marker: 'With the Luremaster Legacy talent',
+    find: 'about 1,280 catches for 1–300.</p>',
+    replace: 'about 1,280 catches for 1–300. With the Luremaster Legacy talent (set next to the pole), a lure also gives one more of the fish caught on 25% or 50% of catches; it adds no skill-ups.</p>',
+  },
 ];
 
 let applied = 0, failed = 0;

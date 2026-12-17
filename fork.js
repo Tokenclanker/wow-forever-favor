@@ -150,6 +150,26 @@ if (castSec) {
   });
 }
 
+// Luremaster (Legacy talent) next to the fishing pole (leveling + Money making): with a lure active, 25% / 50% of
+// catches give one more fish (fork-fish.js counts them). Saved as wff:luremaster; the leveling link carries it ("lm").
+const poleSel = document.getElementById("pole");
+if (poleSel) {
+  let rank = 0;
+  try { rank = Math.max(0, Math.min(2, Math.round(Number(JSON.parse(localStorage.getItem("wff:luremaster") ?? "0")) || 0))); } catch {}
+  const box = document.createElement("div");
+  box.className = "ctl";
+  box.innerHTML = `<label for="luremaster" title="Legacy talent (Professions tree): while fishing with a lure active, a 25% (rank 1) or 50% (rank 2) chance to catch an extra fish. Counted only when a lure is in use.">Luremaster (Legacy)</label><select id="luremaster"><option value="0">None</option><option value="1">Rank 1 (+25% fish)</option><option value="2">Rank 2 (+50% fish)</option></select>`;
+  const sel = box.querySelector("select");
+  sel.value = String(rank);
+  poleSel.closest(".ctl").after(box);
+  sel.addEventListener("change", e => {
+    try { localStorage.setItem("wff:luremaster", JSON.stringify(Number(e.target.value))); } catch {}
+    // redraw (and update the leveling link) the way the schools setting does: a pole "change" would save the pole
+    // the select shows, which can be the fitted one for a lower level rather than your saved pole
+    document.getElementById("castsec")?.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
 // Money making: the profession picker folds to one line ("Leatherworking 300 · Tailoring 300 · change") once you have
 // picked professions, so the answer is on screen without scrolling past ten checkboxes. Open when nothing is picked.
 (() => {

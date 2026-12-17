@@ -2,6 +2,7 @@ import { $, store, esc, gold, makeBook, listed, minPrice, loadPrices, loadJson, 
 import { FISH_SECONDS, catchChance, spotYield, lureOptions, openSpots, sameCatch, sameCatchText, fitPole } from "./fishing.js";
 import { campGate } from "./fork-camp.js"; // fork: camp stations
 import { extraCatches, schoolTime } from "./fork-fish.js"; // fork: Forever-only catches
+import { lureYield, lureNote } from "./fork-fish.js"; // fork: Luremaster
 
 // --- rules (explained on the page under "How this is calculated") -------------------------
 const AH_CUT = 0.95;          // the AH keeps 5% of the sale price
@@ -285,14 +286,14 @@ function fishCompute(res) {
       const p = catchChance(sp, skill + (EFF_POLE ?? state.pole) + o.bonus);
       if (p <= 0) continue;
       const catches = 3600 * hours / (sec / p + schoolTime(sp)); // per day (fork: + walking to the next school)
-      const { items, gross } = sell(yieldPer, catches, state.fishUse);
+      const { items, gross } = sell(lureYield(FISH, yieldPer, o.lure), catches, state.fishUse);
       const lure = o.perHour * hours;
       const daily = gross - lure;
       if (!best || daily > best.daily) best = { sp, spots, o, p, catches, items, gross, lure, daily, perHour: daily / hours };
     }
     if (!best) { tooLow += spots.length; continue; }
     // the same catch handled the other ways, for comparison
-    best.alt = Object.fromEntries(["best", "cook", "raw"].map(m => [m, sell(yieldPer, best.catches, m).gross - best.lure]));
+    best.alt = Object.fromEntries(["best", "cook", "raw"].map(m => [m, sell(lureYield(FISH, yieldPer, best.o.lure), best.catches, m).gross - best.lure]));
     rows.push(best);
   }
   rows.sort((a, b) => b.daily - a.daily);
@@ -471,7 +472,7 @@ function renderFish(res) {
     const how = [ah >= 1 ? `${n0(ah)} AH` : "", cooked >= 1 ? `${n0(cooked)} cooked` : "", vend >= 1 ? `${n0(vend)} vendor` : ""].filter(Boolean).join(" · ");
     const key = sp.name;
     return `<tr class="row${open ? " open" : ""}" data-fish="${esc(key)}" tabindex="0" aria-expanded="${open}">
-      <td><div class="crate"><span class="caret">▸</span><div><b>${esc(sp.name)}</b>${others.length ? ` <small class="muted">or ${others.length} more</small>` : ""}<div class="meta">${[`level ${sp.levels[0]}–${sp.levels[1]}`, e.o.lure ? `<span class="act-tool">${esc(ITEMS[e.o.lure.id]?.n || "lure")} (+${e.o.bonus})</span>` : "", away ? `${away}% get away` : ""].filter(Boolean).join(" · ")}</div><div class="meta">${top}</div>${extraCatches(FISH, sp, id => minPrice(res.book, id))}${similar.length ? `<div class="meta">Same catch: ${sameCatchText(FISH, ITEMS, similar, esc)}</div>` : ""}</div></div></td>
+      <td><div class="crate"><span class="caret">▸</span><div><b>${esc(sp.name)}</b>${others.length ? ` <small class="muted">or ${others.length} more</small>` : ""}<div class="meta">${[`level ${sp.levels[0]}–${sp.levels[1]}`, e.o.lure ? `<span class="act-tool">${esc(ITEMS[e.o.lure.id]?.n || "lure")} (+${e.o.bonus}${lureNote()})</span>` : "", away ? `${away}% get away` : ""].filter(Boolean).join(" · ")}</div><div class="meta">${top}</div>${extraCatches(FISH, sp, id => minPrice(res.book, id))}${similar.length ? `<div class="meta">Same catch: ${sameCatchText(FISH, ITEMS, similar, esc)}</div>` : ""}</div></div></td>
       <td class="num">${n0(e.catches)}<small>${Math.round(e.p * 100)}% catch</small></td>
       <td class="num">${how || "—"}</td>
       <td class="num">${e.lure ? gold(e.lure) : "—"}</td>

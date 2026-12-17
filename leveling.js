@@ -2,6 +2,7 @@ import { $, store, esc, gold, makeBook, buyCost, consume, listed, minPrice, load
 import { FISH_SECONDS, catchChance, catchesPerPoint, spotYield, lureOptions, openSpots, seasonFish, sameCatch, sameCatchText, fitPole } from "./fishing.js";
 import { campGate } from "./fork-camp.js"; // fork: camp stations
 import { extraCatches, schoolTime } from "./fork-fish.js"; // fork: Forever-only catches
+import { lureYield, lureExtra, lureNote, luremaster, setLuremaster } from "./fork-fish.js"; // fork: Luremaster
 
 const state = {
   faction: store.get("faction", "horde"),
@@ -440,7 +441,7 @@ function fishRoute(sales, want, cookWant = null) {
       const p = catchChance(sp, s + Number(EFF_POLE ?? state.pole ?? 0) + o.bonus);
       if (p <= 0) continue;
       const casts = cpp / p, hours = (casts * sec + cpp * schoolTime(sp)) / 3600; // fork: schools
-      const c = { sp, o, p, casts, hours, value: cpp * perCatch.get(sp), lure: hours * o.perHour };
+      const c = { sp, o, p, casts, hours, value: cpp * (perCatch.get(sp) + lureExtra(FISH, yields.get(sp), o.lure, id => unit(id) + bonus(id))), lure: hours * o.perHour };
       c.score = hours * hourValue + c.lure - c.value;
       if (!best || c.score < best.score) best = c;
       if (last && last.sp === sp && (!here || c.score < here.score)) here = c;
@@ -456,11 +457,11 @@ function fishRoute(sales, want, cookWant = null) {
     last.to = s + 1; last.casts += best.casts; last.catches += cpp; last.hours += best.hours; last.lureCost += best.lure;
     if (best.o.lure) last.lures += best.hours * 60 / best.o.lure.mins;
     last.pEnd = best.p;
-    for (const [id, n] of yields.get(best.sp)) if (cookLeft.has(id)) cookLeft.set(id, cookLeft.get(id) - n * cpp);
+    for (const [id, n] of lureYield(FISH, yields.get(best.sp), best.o.lure)) if (cookLeft.has(id)) cookLeft.set(id, cookLeft.get(id) - n * cpp);
   }
   for (const st of steps) {
     st.lures = Math.ceil(st.lures); st.lureCost = st.o.lure ? st.lures * st.o.price : 0; cost += st.lureCost;
-    for (const [id, n] of yields.get(st.sp)) { const u = Math.round(n * st.catches); if (u > 0) st.items.set(id, u); }
+    for (const [id, n] of lureYield(FISH, yields.get(st.sp), st.o.lure)) { const u = Math.round(n * st.catches); if (u > 0) st.items.set(id, u); }
   }
   return { steps, ranks, cost, stuck, from, to, end, capped: end < to ? end : null, hours: steps.reduce((a, x) => a + x.hours, 0), casts: steps.reduce((a, x) => a + x.casts, 0), catches: steps.reduce((a, x) => a + x.catches, 0), sec };
 }
@@ -987,7 +988,7 @@ function renderFish(p) {
     const sp = st.sp;
     const top = [...st.items.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id, n]) => `${n.toLocaleString("en-GB")} ${wh(id, ITEMS[id]?.n || FISH.items[id]?.n || id)}`).join(", ");
     const away = Math.round((1 - st.p) * 100), awayEnd = Math.round((1 - (st.pEnd ?? st.p)) * 100);
-    const lure = st.o.lure ? `<span class="act-tool">Use ${wh(st.o.lure.id, ITEMS[st.o.lure.id]?.n || FISH.items[st.o.lure.id]?.n)} (+${st.o.bonus})</span>` : "";
+    const lure = st.o.lure ? `<span class="act-tool">Use ${wh(st.o.lure.id, ITEMS[st.o.lure.id]?.n || FISH.items[st.o.lure.id]?.n)} (+${st.o.bonus}${lureNote()})</span>` : "";
     const kept = Math.round(st.kept);
     const val = retVendor ? st.vendor : st.ah;
     return pre + `<tr><td class="num rng">${st.from}–${st.to}</td>
@@ -1424,7 +1425,7 @@ function ownedHashPart() {
 function planHash() {
   const q = new URLSearchParams({ p: state.prof, from: state.from, to: state.to, sell: state.sell, pat: state.patterns, f: state.faction,
     lvl: state.level, t: state.time, wait: state.wait, m: state.mode, mine: +state.mining, bw: +state.neutral, ot: state.otOn ? state.otPts : 0, mk: +state.makeOwn });
-  if (fishMode()) { q.set("ff", state.ffrom); q.set("ft", state.fto); q.set("pole", state.pole); q.set("cast", state.castSec); q.set("hv", state.hourValue); q.set("cook", +state.cookCatch); }
+  if (fishMode()) { q.set("ff", state.ffrom); q.set("ft", state.fto); q.set("pole", state.pole); q.set("cast", state.castSec); q.set("hv", state.hourValue); q.set("cook", +state.cookCatch); q.set("lm", luremaster()); }
   if (state.excluded.size) q.set("ex", [...state.excluded].join("."));
   if (state.spec[state.prof]) q.set("sp", state.spec[state.prof]);
   const own = ownedHashPart(); if (own) q.set("own", own);
@@ -1459,7 +1460,7 @@ function applyHash() {
   const pole = num("pole", 0, 35); put("pole", POLES.includes(pole) ? pole : null);
   // a link without sp keeps the reader's own specialization
   if (has("sp")) { const sp = num("sp", 0, 1e7) || 0; state.spec = { ...state.spec, [state.prof]: REC.specs?.[sp]?.prof === state.prof ? sp : 0 }; store.set("lv:spec", state.spec); }
-  put("castSec", num("cast", 5, 40)); put("hourValue", num("hv", 0, 1e6, false)); put("cookCatch", bool("cook"));
+  put("castSec", num("cast", 5, 40)); put("hourValue", num("hv", 0, 1e6, false)); put("cookCatch", bool("cook")); if (has("lm")) setLuremaster(num("lm", 0, 2));
   if (state.from >= state.to) { if (has("to") && !has("from")) state.from = Math.max(1, state.to - 1); else state.to = Math.min(300, state.from + 1); store.set("lv:from", state.from); store.set("lv:to", state.to); }
   const known = new Set(); // only exclusions that name a recipe of this profession (or the Mining helper)
   for (const r of profData()?.recipes || []) known.add(r.id);

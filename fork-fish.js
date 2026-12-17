@@ -36,3 +36,34 @@ export function extraCatches(F, sp, price) {
   }
   return lines.length ? `<div class="meta">Counts ${lines.join(", ")}</div>` : "";
 }
+
+// Luremaster (Legacy talent, Professions tree): "While fishing with a Lure active, you have a 25% / 50% chance to catch
+// an extra fish" (ranks 1 and 2, in-game tooltip). Set next to the fishing pole (fork.js), saved as wff:luremaster.
+// Counted as one more of the fish you caught; chest contents, junk and gear from a catch aren't doubled. It doesn't
+// add skill-ups: fishing skill counts catches, not fish.
+const FISH_NAME = /fish|snapper|catfish|redgill|grouper|\seel\b|mightfish|salmon|lobster|mackerel|albacore|blackmouth|trout|\bcod\b|yellowtail|bass|squid|frenzy|racer|queenfish/i;
+export const luremaster = () => Math.max(0, Math.min(2, Math.round(Number(store.get("luremaster", 0)) || 0)));
+export function setLuremaster(rank) {
+  store.set("luremaster", Math.max(0, Math.min(2, Math.round(Number(rank) || 0))));
+  const sel = document.getElementById("luremaster");
+  if (sel) sel.value = String(luremaster());
+}
+const lureRate = () => luremaster() * 0.25;
+const boxedSet = new WeakMap();
+const isFish = (F, id) => {
+  let b = boxedSet.get(F);
+  if (!b) boxedSet.set(F, b = new Set(F.boxed || []));
+  return !b.has(id) && FISH_NAME.test(F.items[id]?.n || "");
+};
+// A spot's yield per catch with a lure active (`lured`): fish times 1.25 or 1.5. Returns `y` itself without Luremaster.
+export function lureYield(F, y, lured) {
+  const r = lured ? lureRate() : 0;
+  return r ? y.map(([id, n]) => [id, isFish(F, id) ? n * (1 + r) : n]) : y;
+}
+// The extra worth per catch from Luremaster with a lure active, `val(id)` = worth of one unit (0 without it).
+export function lureExtra(F, y, lured, val) {
+  const r = lured ? lureRate() : 0;
+  return r ? y.reduce((a, [id, n]) => a + (isFish(F, id) ? n * r * val(id) : 0), 0) : 0;
+}
+// ", Luremaster +50% fish" after the lure's name, or "".
+export const lureNote = () => luremaster() ? `, Luremaster +${luremaster() * 25}% fish` : "";
