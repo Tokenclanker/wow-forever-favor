@@ -931,6 +931,61 @@ import { planGold, pouch, pouchTile } from "./fork-writ-gold.js"; // fork: Coin 
     find: "    <p><b>Own gathered reagents.</b> If you tick a category under <i>I gather my own</i>, those reagents cost what you would get by selling them instead: the AH price (after the cut) for as many as the market buys a day at your share, the vendor price for the rest. So a day's worth of a common fish or herb is mostly worth its vendor price, because the AH can't absorb that many raw. That is the honest cost: farming isn't free, and crafting only pays if it beats selling the raw materials. You can switch this to <i>nothing</i> to see the profit including your farming time.</p>\n",
     replace: "    <!-- fork: own gathered reagents removed -->\n",
   },
+  {
+    // 50. Money making: "Only under a day of supply" filter (an auction lasts 24 h at most).
+    file: "money.js",
+    marker: "underserved: store.get(\"mm:underserved\"",
+    find: "  rare: store.get(\"mm:rare\", false),\n",
+    replace: "  rare: store.get(\"mm:rare\", false),\n  underserved: store.get(\"mm:underserved\", false), // fork: only markets with under a day of supply\n",
+  },
+  {
+    file: "money.js",
+    marker: "$(\"#underserved\").onchange",
+    find: "  $(\"#rare\").onchange = e => set(\"rare\", e.target.checked);\n",
+    replace: "  $(\"#rare\").onchange = e => set(\"rare\", e.target.checked);\n  $(\"#underserved\").onchange = e => set(\"underserved\", e.target.checked);\n",
+  },
+  {
+    file: "money.js",
+    marker: "$(\"#underserved\").checked = state.underserved;",
+    find: "$(\"#all\").checked = state.all;",
+    replace: "$(\"#all\").checked = state.all; $(\"#underserved\").checked = state.underserved;",
+  },
+  {
+    file: "money.js",
+    marker: "loss: 0, budget: 0 }; hidden.supply = 0;",
+    find: "loss: 0, budget: 0 };",
+    replace: "loss: 0, budget: 0 }; hidden.supply = 0; // fork: keeps patch 47's marker",
+  },
+  {
+    file: "money.js",
+    marker: "hidden.supply++; continue; }",
+    find: "    if (e.overBudget) { hidden.budget++; continue; } // fork: gold to craft with\n",
+    replace: "    if (e.overBudget) { hidden.budget++; continue; } // fork: gold to craft with\n    if (state.underserved && !e.toVendor && !(e.supplyDays < 1)) { hidden.supply++; continue; } // fork: an auction lasts 24 h at most\n",
+  },
+  {
+    file: "money.js",
+    marker: "with a day or more of supply on the AH",
+    find: "  if (hidden.budget) h.push(",
+    replace: "  if (hidden.supply) h.push(`${hidden.supply} with a day or more of supply on the AH (or no sales measured yet)`);\n  if (hidden.budget) h.push(",
+  },
+  {
+    file: "money.html",
+    marker: "id=\"underserved\"",
+    find: "          <div class=\"ctl\">\n            <span class=\"lbl\">Also show</span>",
+    replace: "          <div class=\"ctl\">\n            <span class=\"lbl\">Market</span>\n            <label class=\"chk\"><input id=\"underserved\" type=\"checkbox\"> Only under a day of supply</label>\n          </div>\n          <div class=\"ctl\">\n            <span class=\"lbl\">Also show</span>",
+  },
+  {
+    file: "money.html",
+    marker: "\"Only under a day of supply\" keeps",
+    find: "Markets with fewer units sold than the minimum count as unreliable once there is enough history.</p>",
+    replace: "Markets with fewer units sold than the minimum count as unreliable once there is enough history. \"Only under a day of supply\" keeps markets where what is listed sells within a day, so your 24-hour auctions should sell before they expire.</p>",
+  },
+  {
+    file: "money.html",
+    marker: "<p><b>Only under a day of supply</b>",
+    find: "    <h3>Patterns, stations and what",
+    replace: "    <p><b>Only under a day of supply</b> (Filters) keeps crafts whose listed units go off the AH within a day at the measured rate (days of supply under 1). An auction lasts at most 24 hours, so in a slower market your listing can expire and cost its deposit before it sells. Crafts you sell to a vendor aren't affected; crafts with no sales measured yet are hidden by it.</p>\n    <h3>Patterns, stations and what",
+  },
 ];
 
 let applied = 0, failed = 0;
@@ -945,6 +1000,8 @@ for (const p of PATCHES) {
   files[p.file] = text.replace(p.find, p.replace);
   applied++;
 }
+// a later patch that rewrites an earlier patch's marker makes the earlier one apply again on the next run
+for (const p of PATCHES) if (!files[p.file].includes(p.marker)) { console.error(`::error::fork patch for ${p.file} (${p.marker}): its marker is gone after all patches (a later patch removed it), so it would apply again on the next run`); failed++; }
 for (const [f, t] of Object.entries(files)) if (t !== readFileSync(f, "utf8")) writeFileSync(f, t);
 console.log(`fork patches: ${applied} applied, ${PATCHES.length - applied - failed} already in place, ${failed} failed`);
 if (failed) process.exit(1);

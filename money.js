@@ -59,6 +59,7 @@ const state = {
   ownMode: (v => ["market", "free"].includes(v) ? v : "market")(store.get("mm:ownMode", "market")),
   own: new Set(), // fork: "I gather my own" removed (the user does that math himself); controls hidden in money.html
   rare: store.get("mm:rare", false),
+  underserved: store.get("mm:underserved", false), // fork: only markets with under a day of supply
   risky: store.get("mm:risky", false),
   all: store.get("mm:all", false),
   open: new Set(),
@@ -334,7 +335,7 @@ function compute() {
   };
   const ctx = { book, makers, items: ITEMS, can: () => true, own: (id, qty = 1) => state.own.has(gatherKind(id)) ? ownUnit(id, Math.max(1, qty)) : null };
   const env = { book, sellBook, sales, ctx, timeCost: Math.max(0, state.time) * 100 };
-  const hidden = { enchant: 0, skill: 0, station: 0, pattern: 0, spec: 0, faction: 0, nomarket: 0, noreagents: 0, risky: 0, low: 0, loss: 0, budget: 0 };
+  const hidden = { enchant: 0, skill: 0, station: 0, pattern: 0, spec: 0, faction: 0, nomarket: 0, noreagents: 0, risky: 0, low: 0, loss: 0, budget: 0 }; hidden.supply = 0; // fork: keeps patch 47's marker
   const rows = [];
   for (const r of recipes) {
     if (!profs.has(r.prof) || !r.prof) continue;
@@ -349,6 +350,7 @@ function compute() {
     }
     if (e.risky && !state.risky) { hidden.risky++; continue; }
     if (e.overBudget) { hidden.budget++; continue; } // fork: gold to craft with
+    if (state.underserved && !e.toVendor && !(e.supplyDays < 1)) { hidden.supply++; continue; } // fork: an auction lasts 24 h at most
     rows.push(e);
   }
   const key = { daily: e => e.daily, craft: e => e.profit, margin: e => e.margin }[state.sort];
@@ -451,6 +453,7 @@ function render() {
   if (hidden.loss) h.push(`${hidden.loss} lose money`);
   if (hidden.low) h.push(`${hidden.low} below your minimum profit or margin`);
   if (hidden.risky) h.push(`${hidden.risky} unreliable markets`);
+  if (hidden.supply) h.push(`${hidden.supply} with a day or more of supply on the AH (or no sales measured yet)`);
   if (hidden.budget) h.push(`${hidden.budget} cost more than your ${n0(state.budget)}g for one craft`);
   if (hidden.nomarket) h.push(`${hidden.nomarket} never listed or sold (no price; may be bind-on-pickup)`);
   if (hidden.noreagents) h.push(`${hidden.noreagents} with reagents not available right now`);
@@ -609,6 +612,7 @@ function bind() {
   $("#ownmode").onchange = e => set("ownMode", e.target.value);
   $("#neutral").onchange = e => set("neutral", e.target.checked, "neutral");
   $("#rare").onchange = e => set("rare", e.target.checked);
+  $("#underserved").onchange = e => set("underserved", e.target.checked);
   $("#risky").onchange = e => set("risky", e.target.checked);
   $("#all").onchange = e => set("all", e.target.checked);
   $("#fishhours").oninput = e => set("fishHours", Math.max(0.25, Math.min(24, Number(e.target.value) || 2)));
@@ -671,7 +675,7 @@ async function load() {
     $("#budget").value = state.budget || "";
     $("#minprofit").value = state.minProfit; $("#minmargin").value = state.minMargin; $("#time").value = state.time; $("#minsales").value = state.minSales;
     $("#patterns").value = state.patterns; $("#sort").value = state.sort; $("#ownmode").value = state.ownMode;
-    $("#neutral").checked = state.neutral; $("#rare").checked = state.rare; $("#risky").checked = state.risky; $("#all").checked = state.all;
+    $("#neutral").checked = state.neutral; $("#rare").checked = state.rare; $("#risky").checked = state.risky; $("#all").checked = state.all; $("#underserved").checked = state.underserved;
     $("#fishhours").value = state.fishHours; $("#castsec").value = state.castSec; $("#pole").value = String(state.pole); $("#level").value = state.level; $("#fishuse").value = state.fishUse; $("#lookup").value = state.lookup;
     paintProfs(); bind(); render();
     setInterval(refresh, REFRESH_MS);
