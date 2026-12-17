@@ -886,6 +886,20 @@ import { planGold, pouch, pouchTile } from "./fork-writ-gold.js"; // fork: Coin 
     find: '    if (e.risky && !state.risky) { hidden.risky++; continue; }\n',
     replace: '    if (e.risky && !state.risky) { hidden.risky++; continue; }\n    if (e.overBudget) { hidden.budget++; continue; } // fork: gold to craft with\n',
   },
+  {
+    // 48. Bartering (Legacy talent, 5% / 10% off all vendor prices): fork-barter.js lowers recipes.json and
+    //     fishing.json vendor buy prices as they load, for every page; the setting is added by fork.js.
+    file: "common.js",
+    marker: 'import { applyBartering } from "./fork-barter.js";',
+    find: '// Shared helpers for all pages.\n',
+    replace: '// Shared helpers for all pages.\nimport { applyBartering } from "./fork-barter.js"; // fork: Bartering (Legacy) lowers vendor prices\n',
+  },
+  {
+    file: "common.js",
+    marker: 'applyBartering(j)',
+    find: '  if (!r.ok) throw new Error(path + " " + r.status);\n  return r.json();\n}',
+    replace: '  if (!r.ok) throw new Error(path + " " + r.status);\n  const j = await r.json();\n  return /^data\\/(recipes|fishing)\\.json/.test(path) ? applyBartering(j) : j; // fork: Bartering\n}',
+  },
 ];
 
 let applied = 0, failed = 0;

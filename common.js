@@ -1,4 +1,5 @@
 // Shared helpers for all pages.
+import { applyBartering } from "./fork-barter.js"; // fork: Bartering (Legacy) lowers vendor prices
 export const $ = s => document.querySelector(s);
 export const store = {
   get(k, d) { try { const v = localStorage.getItem("wff:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -59,7 +60,8 @@ export async function loadJson(path) {
   try { if (!path.includes("?") && import.meta.resolve) url = import.meta.resolve("./" + path); } catch { /* old browser */ }
   const r = await fetch(url);
   if (!r.ok) throw new Error(path + " " + r.status);
-  return r.json();
+  const j = await r.json();
+  return /^data\/(recipes|fishing)\.json/.test(path) ? applyBartering(j) : j; // fork: Bartering
 }
 export function ago(iso) {
   const m = Math.round((Date.now() - Date.parse(iso)) / 60000);

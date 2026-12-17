@@ -150,6 +150,24 @@ if (castSec) {
   });
 }
 
+// Bartering (Legacy talent): 5% / 10% off every vendor price. fork-barter.js applies it as the data loads, so a
+// change reloads the page. Shown on Money making, Leveling, Writs and Craft or buy; saved as wff:bartering.
+const barterAt = document.getElementById("budget") || document.getElementById("otPtsCtl") || document.getElementById("bonus") || document.getElementById("qty");
+if (barterAt) {
+  let rank = 0;
+  try { rank = Math.max(0, Math.min(2, Math.round(Number(JSON.parse(localStorage.getItem("wff:bartering") ?? "0")) || 0))); } catch {}
+  const box = document.createElement("div");
+  box.className = "ctl";
+  box.innerHTML = `<label for="bartering" title="Legacy talent (Professions tree): reduces the gold price of items from all vendors by 5% per rank. Every vendor price on the site is lowered by it; the page reloads when you change it.">Bartering (Legacy)</label><select id="bartering"><option value="0">None</option><option value="1">Rank 1 (5% off vendors)</option><option value="2">Rank 2 (10% off vendors)</option></select>`;
+  const sel = box.querySelector("select");
+  sel.value = String(rank);
+  (barterAt.classList.contains("ctl") ? barterAt : barterAt.closest(".ctl")).after(box);
+  sel.addEventListener("change", e => {
+    try { localStorage.setItem("wff:bartering", JSON.stringify(Number(e.target.value))); } catch {}
+    location.reload(); // vendor prices are lowered as the data loads
+  });
+}
+
 // Luremaster (Legacy talent) next to the fishing pole (leveling + Money making): with a lure active, 25% / 50% of
 // catches give one more fish (fork-fish.js counts them). Saved as wff:luremaster; the leveling link carries it ("lm").
 const poleSel = document.getElementById("pole");
