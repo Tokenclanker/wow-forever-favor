@@ -21,7 +21,7 @@ const VENDOR_CRAFTS = 20;     // crafts/day assumed when the vendor is the buyer
 const MAX_DEPTH = 200;        // never walk the order book for more than this many crafts
 const MAX_CRAFTS_DAY = 100;   // fork: most crafts a day we count; more isn't a realistic session
 const MAX_GEAR_DAY = 20;      // fork: gear, weapons, bags and devices don't stack: bag space and long casts limit them
-const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards|Belts|Leggings|Cloaks|Hoods|Spaulders|Helmets|Pauldrons|Bracers|Shirts|Headgear|Weapons|Maces|Swords|Axes|Daggers|Polearms|Staves|Wands|Fist|Thrown|Off-Hands|Shields|Bags|Quivers|Pouches|Relics|Occasion|Rods|^Devices$|Gadgets|Camping|Pets/; // fork: recipe categories
+const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards|Belts|Leggings|Cloaks|Hoods|Spaulders|Helmets|Pauldrons|Bracers|Shirts|Headgear|Weapons|Maces|Swords|Axes|Daggers|Polearms|Staves|Wands|Fist|Thrown|Off-Hands|Shields|Bags|Quivers|Pouches|Relics|Occasion|Rods|^Devices$|Gadgets|Pets/; // fork: recipe categories (camping kits stack to 20, Wowhead Forever)
 const SHOW_MAX = 200;         // rows rendered
 const REFRESH_MS = 10 * 60e3; // reload prices and sales this often while the page is open
 

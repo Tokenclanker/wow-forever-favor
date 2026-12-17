@@ -8,7 +8,7 @@ import { store, esc, gold, makeBook, listed, minPrice, loadPrices, loadJson, acq
 // --- the Money making tab's rules (money.js; keep in step) ---
 const AH_CUT = 0.95, DEPOSIT = 0.15, MIN_HOURS = 6, GUESS_ABSORB = 0.25, CROWD_DAYS = 2, OVER_DAYS = 3, SELL_DAYS = 1, SPIKE = 1.5;
 const MAX_CRAFTS_DAY = 100, MAX_GEAR_DAY = 20, MAX_DEPTH = 200;
-const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards|Belts|Leggings|Cloaks|Hoods|Spaulders|Helmets|Pauldrons|Bracers|Shirts|Headgear|Weapons|Maces|Swords|Axes|Daggers|Polearms|Staves|Wands|Fist|Thrown|Off-Hands|Shields|Bags|Quivers|Pouches|Relics|Occasion|Rods|^Devices$|Gadgets|Camping|Pets/;
+const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards|Belts|Leggings|Cloaks|Hoods|Spaulders|Helmets|Pauldrons|Bracers|Shirts|Headgear|Weapons|Maces|Swords|Axes|Daggers|Polearms|Staves|Wands|Fist|Thrown|Off-Hands|Shields|Bags|Quivers|Pouches|Relics|Occasion|Rods|^Devices$|Gadgets|Pets/;
 
 const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const pl = c => c == null || !isFinite(c) ? "—"
