@@ -47,6 +47,7 @@ const state = {
   neutral: store.get("neutral", false),
   profs: (v => v && typeof v === "object" ? v : {})(store.get("mm:profs", {})), // name -> skill (missing = don't have it)
   share: (v => [0.1, 0.25, 0.5, 0.75, 1].includes(v) ? v : 0.5)(store.get("mm:share", 0.5)),
+  budget: Math.max(0, num(store.get("mm:budget", 0), 0)), // fork: gold to craft with a day, 0 = no limit
   // the default used to be 10s; an old saved 10 moves to 0 once
   minProfit: (v => (v === 10 && !store.get("mm:minProfitV2", false)) || (v === 0 && !store.get("mm:minProfitV3", false)) ? 1 : v)(num(store.get("mm:minProfit", 1), 1)), // fork: 1s default
   minMargin: num(store.get("mm:minMargin", 5), 5),
@@ -167,6 +168,17 @@ function evaluate(r, env) {
     n = supplyCap = lo; deep = lo === 1 ? top : reagentCost(r, lo, env);
     crafts = Math.min(crafts, lo);
   }
+  let budgetCap = null, overBudget = false; // fork: gold to craft with: cut the day to what the budget buys (materials + deposits)
+  if (state.budget > 0) {
+    const dep = toVendor ? 0 : deposit * r.qty;
+    const fits = m => { const d = m === 1 ? top : reagentCost(r, m, env); return d && d.cost + dep * m <= state.budget * 10000 ? d : null; };
+    if (!fits(1)) overBudget = true; // hidden after the loss / low / risky filters, so those keep their counts
+    else if (!fits(n)) {
+      let lo = 1, hi = n;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (fits(m)) lo = m; else hi = m; }
+      n = budgetCap = lo; deep = fits(lo); crafts = Math.min(crafts, lo);
+    }
+  }
   const cost = deep.cost / n;
   const profit = sellUnit * r.qty - cost - env.timeCost;
   const margin = cost > 0 ? profit / cost : profit > 0 ? Infinity : 0;
@@ -186,10 +198,11 @@ function evaluate(r, env) {
   } else if (gross != null) flags.push(["vendor it", "info", "The AH pays less than the vendor after the cut and deposit"]);
   if (deep.cost / n > top.cost * THIN && deep.cost / n - top.cost > 100) flags.push(["thin reagents", "warn", `A day's reagents cost ${Math.round((deep.cost / n / top.cost - 1) * 100)}% more than the cheapest listings`]);
   if (supplyCap != null) flags.push(["reagent supply", "warn", `The AH only has reagents for ${supplyCap} craft${supplyCap === 1 ? "" : "s"} right now`]);
+  if (budgetCap != null) flags.push(["budget", "info", `Your ${n0(state.budget)}g covers ${budgetCap} craft${budgetCap === 1 ? "" : "s"} a day of this`]);
   const risky = flags.some(f => f[1] === "risk");
 
   return { r, id, it, st, minList, nListed, levels, vend, gross, today, guess, perDay, supplyDays, over, deposit, ahNet, toVendor, sellUnit, share,
-    crafts, n, top, deep, cost, profit, margin, daily, tr, pat, flags, risky, supplyCap };
+    crafts, n, top, deep, cost, profit, margin, daily, tr, pat, flags, risky, supplyCap, overBudget };
 }
 
 // --- fishing spots ------------------------------------------------------------------------------
@@ -321,7 +334,7 @@ function compute() {
   };
   const ctx = { book, makers, items: ITEMS, can: () => true, own: (id, qty = 1) => state.own.has(gatherKind(id)) ? ownUnit(id, Math.max(1, qty)) : null };
   const env = { book, sellBook, sales, ctx, timeCost: Math.max(0, state.time) * 100 };
-  const hidden = { enchant: 0, skill: 0, station: 0, pattern: 0, spec: 0, faction: 0, nomarket: 0, noreagents: 0, risky: 0, low: 0, loss: 0 };
+  const hidden = { enchant: 0, skill: 0, station: 0, pattern: 0, spec: 0, faction: 0, nomarket: 0, noreagents: 0, risky: 0, low: 0, loss: 0, budget: 0 };
   const rows = [];
   for (const r of recipes) {
     if (!profs.has(r.prof) || !r.prof) continue;
@@ -335,6 +348,7 @@ function compute() {
       if (e.profit < state.minProfit * 100 || e.margin * 100 < state.minMargin) { hidden.low++; continue; }
     }
     if (e.risky && !state.risky) { hidden.risky++; continue; }
+    if (e.overBudget) { hidden.budget++; continue; } // fork: gold to craft with
     rows.push(e);
   }
   const key = { daily: e => e.daily, craft: e => e.profit, margin: e => e.margin }[state.sort];
@@ -405,7 +419,7 @@ function render() {
   $("#summary").innerHTML = `
     <div class="pick"><span class="eyebrow">Best by ${{ daily: "profit per day", craft: "profit per craft", margin: "margin" }[state.sort]}</span><b>${best ? (state.sort === "daily" ? pl(best.daily) : state.sort === "craft" ? pl(best.profit) : pct(best.margin)) : "—"}</b><small>${best ? esc(best.r.name) : "nothing profitable with these settings"}</small></div>
     <div><span class="eyebrow">Profitable crafts</span><b>${profitable}</b><small>${state.all ? "showing all" : `above ${state.minProfit}s and ${state.minMargin}%`}</small></div>
-    <div><span class="eyebrow">Best with under 500g tied up</span><b>${small ? (state.sort === "daily" ? pl(small.daily) : state.sort === "craft" ? pl(small.profit) : pct(small.margin)) : "—"}</b><small>${small ? `${esc(small.r.name)} · ${Math.max(1, Math.round(stake(small) / 10000)).toLocaleString("en-GB")}g tied up${small.pat && !small.pat.unknown && small.pat.cost > 0 ? `, pattern ${gold(small.pat.cost, { short: true })}` : ""}` : "nothing profitable with a small stake"}</small></div>`;
+    ${state.budget > 0 ? `<div><span class="eyebrow">Gold to craft with</span><b>${n0(state.budget)}g</b><small>${best ? `${esc(best.r.name)} uses ${Math.max(1, Math.round(stake(best) / 10000)).toLocaleString("en-GB")}g of it` : "nothing profitable within it"}</small></div>` : ""}<div${state.budget > 0 ? " hidden" : ""}><span class="eyebrow">Best with under 500g tied up</span><b>${small ? (state.sort === "daily" ? pl(small.daily) : state.sort === "craft" ? pl(small.profit) : pct(small.margin)) : "—"}</b><small>${small ? `${esc(small.r.name)} · ${Math.max(1, Math.round(stake(small) / 10000)).toLocaleString("en-GB")}g tied up${small.pat && !small.pat.unknown && small.pat.cost > 0 ? `, pattern ${gold(small.pat.cost, { short: true })}` : ""}` : "nothing profitable with a small stake"}</small></div>`;
   $("#salesnote").innerHTML = !SALES ? `<p class="warn">Sales data could not be loaded, so demand is guessed from listings.</p>`
     : sales.ok ? (sales.hours < 48 ? `<p class="hint">Sales measured over ${Math.round(sales.hours)} h of snapshots — still a short window, treat daily rates as rough.</p>` : "")
     : `<p class="warn"><b>Not enough sales history yet</b> (${sales.hours.toFixed(1)} of ${MIN_HOURS} h). Demand is guessed as a quarter of the units listed per day and every row is marked <i>guess</i>. Measured sales take over automatically.</p>`;
@@ -437,6 +451,7 @@ function render() {
   if (hidden.loss) h.push(`${hidden.loss} lose money`);
   if (hidden.low) h.push(`${hidden.low} below your minimum profit or margin`);
   if (hidden.risky) h.push(`${hidden.risky} unreliable markets`);
+  if (hidden.budget) h.push(`${hidden.budget} cost more than your ${n0(state.budget)}g for one craft`);
   if (hidden.nomarket) h.push(`${hidden.nomarket} never listed or sold (no price; may be bind-on-pickup)`);
   if (hidden.noreagents) h.push(`${hidden.noreagents} with reagents not available right now`);
   if (hidden.station) h.push(`${hidden.station} need a rare station`);
@@ -584,6 +599,7 @@ function bind() {
   const set = (k, v, key = "mm:" + k) => { state[k] = v; store.set(key, v); render(); };
   $("#lookup").oninput = e => { state.lookup = e.target.value; store.set("mm:lookup", state.lookup); renderLookup(); };
   $("#share").onchange = e => set("share", Number(e.target.value));
+  $("#budget").oninput = e => set("budget", Math.max(0, Number(e.target.value) || 0));
   $("#minprofit").oninput = e => store.set("mm:minProfitV2", true) || store.set("mm:minProfitV3", true) || set("minProfit", Math.max(0, Number(e.target.value) || 0));
   $("#minmargin").oninput = e => set("minMargin", Math.max(0, Number(e.target.value) || 0));
   $("#time").oninput = e => set("time", Math.max(0, Number(e.target.value) || 0));
@@ -652,6 +668,7 @@ async function load() {
     }
     for (const p of REC.professions) for (const r of p.recipes) { r.prof = p.name; RECIPE.set(r.id, r); }
     $("#share").value = String(state.share);
+    $("#budget").value = state.budget || "";
     $("#minprofit").value = state.minProfit; $("#minmargin").value = state.minMargin; $("#time").value = state.time; $("#minsales").value = state.minSales;
     $("#patterns").value = state.patterns; $("#sort").value = state.sort; $("#ownmode").value = state.ownMode;
     $("#neutral").checked = state.neutral; $("#rare").checked = state.rare; $("#risky").checked = state.risky; $("#all").checked = state.all;

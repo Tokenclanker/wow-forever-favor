@@ -805,6 +805,87 @@ import { planGold, pouch, pouchTile } from "./fork-writ-gold.js"; // fork: Coin 
     find: '    <p><b>Faction patterns.</b>',
     replace: '    <p><b>Copy for Auctionator.</b> A craft\'s details have a button that copies its AH items as an Auctionator shopping list, in the amounts for the crafts per day the row is priced for: reagents, what goes into parts you craft yourself, and the pattern when it comes from the AH (delete it from the list if you know it). Vendor items aren\'t included. In game: Auctionator\'s Shopping tab, Import, paste.</p>\n    <p><b>Faction patterns.</b>',
   },
+  {
+    // 47. Money making: "Gold to craft with" (mm:budget, 0 = no limit). Each craft's day is cut to what fits in it
+    //     (materials walked down the order book plus AH deposits), so profit per day, "tied up" and the Auctionator
+    //     list (patch 45) follow it; a craft whose single craft costs more is hidden. Patterns aren't counted.
+    file: "money.js",
+    marker: 'budget: Math.max(0, num(store.get("mm:budget"',
+    find: '  share: (v => [0.1, 0.25, 0.5, 0.75, 1].includes(v) ? v : 0.5)(store.get("mm:share", 0.5)),\n',
+    replace: '  share: (v => [0.1, 0.25, 0.5, 0.75, 1].includes(v) ? v : 0.5)(store.get("mm:share", 0.5)),\n  budget: Math.max(0, num(store.get("mm:budget", 0), 0)), // fork: gold to craft with a day, 0 = no limit\n',
+  },
+  {
+    file: "money.js",
+    marker: 'let budgetCap = null, overBudget = false; // fork: gold to craft with',
+    find: '  const cost = deep.cost / n;\n  const profit = sellUnit * r.qty - cost - env.timeCost;',
+    replace: '  let budgetCap = null, overBudget = false; // fork: gold to craft with: cut the day to what the budget buys (materials + deposits)\n  if (state.budget > 0) {\n    const dep = toVendor ? 0 : deposit * r.qty;\n    const fits = m => { const d = m === 1 ? top : reagentCost(r, m, env); return d && d.cost + dep * m <= state.budget * 10000 ? d : null; };\n    if (!fits(1)) overBudget = true; // hidden after the loss / low / risky filters, so those keep their counts\n    else if (!fits(n)) {\n      let lo = 1, hi = n;\n      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (fits(m)) lo = m; else hi = m; }\n      n = budgetCap = lo; deep = fits(lo); crafts = Math.min(crafts, lo);\n    }\n  }\n  const cost = deep.cost / n;\n  const profit = sellUnit * r.qty - cost - env.timeCost;',
+  },
+  {
+    file: "money.js",
+    marker: '["budget", "info", `Your ${n0(state.budget)}g',
+    find: '  const risky = flags.some(f => f[1] === "risk");\n',
+    replace: '  if (budgetCap != null) flags.push(["budget", "info", `Your ${n0(state.budget)}g covers ${budgetCap} craft${budgetCap === 1 ? "" : "s"} a day of this`]);\n  const risky = flags.some(f => f[1] === "risk");\n',
+  },
+  {
+    file: "money.js",
+    marker: 'risky: 0, low: 0, loss: 0, budget: 0 };',
+    find: 'risky: 0, low: 0, loss: 0 };',
+    replace: 'risky: 0, low: 0, loss: 0, budget: 0 };',
+  },
+  {
+    file: "money.js",
+    marker: 'cost more than your ${n0(state.budget)}g',
+    find: '  if (hidden.risky) h.push(`${hidden.risky} unreliable markets`);\n',
+    replace: '  if (hidden.risky) h.push(`${hidden.risky} unreliable markets`);\n  if (hidden.budget) h.push(`${hidden.budget} cost more than your ${n0(state.budget)}g for one craft`);\n',
+  },
+  {
+    file: "money.js",
+    marker: '<span class="eyebrow">Gold to craft with</span>',
+    find: '    <div><span class="eyebrow">Best with under 500g tied up</span>',
+    replace: '    ${state.budget > 0 ? `<div><span class="eyebrow">Gold to craft with</span><b>${n0(state.budget)}g</b><small>${best ? `${esc(best.r.name)} uses ${Math.max(1, Math.round(stake(best) / 10000)).toLocaleString("en-GB")}g of it` : "nothing profitable within it"}</small></div>` : ""}<div${state.budget > 0 ? " hidden" : ""}><span class="eyebrow">Best with under 500g tied up</span>',
+  },
+  {
+    file: "money.js",
+    marker: '$("#budget").oninput',
+    find: '  $("#share").onchange = e => set("share", Number(e.target.value));\n',
+    replace: '  $("#share").onchange = e => set("share", Number(e.target.value));\n  $("#budget").oninput = e => set("budget", Math.max(0, Number(e.target.value) || 0));\n',
+  },
+  {
+    file: "money.js",
+    marker: '$("#budget").value = state.budget',
+    find: '    $("#share").value = String(state.share);\n',
+    replace: '    $("#share").value = String(state.share);\n    $("#budget").value = state.budget || "";\n',
+  },
+  {
+    file: "money.html",
+    marker: 'id="budget"',
+    find: '          <option value="1">100% (only seller)</option>\n        </select>\n      </div>\n',
+    replace: '          <option value="1">100% (only seller)</option>\n        </select>\n      </div>\n      <div class="ctl">\n        <label for="budget">Gold to craft with</label>\n        <input id="budget" type="number" min="0" step="50" inputmode="numeric" placeholder="No limit" aria-describedby="budget-help">\n      </div>\n',
+  },
+  {
+    file: "money.html",
+    marker: 'id="budget-help"',
+    find: 'you expect to win against other sellers.</p>\n',
+    replace: 'you expect to win against other sellers.</p>\n    <p class="hint" id="budget-help">Gold to craft with: each craft\'s day of materials and deposits is cut to fit it, and its profit, gold tied up and Auctionator list follow. Empty means no limit.</p>\n',
+  },
+  {
+    file: "money.html",
+    marker: '<p><b>Gold to craft with.</b>',
+    find: '    <p><b>Faction patterns.</b>',
+    replace: '    <p><b>Gold to craft with.</b> When set, each craft is planned for as many crafts a day as that gold buys: its materials (walked down the order book, so the cheapest listings first) plus the AH deposits. Fewer crafts can make each one cheaper, so the profit per craft can rise while the profit per day falls. Crafts whose single craft costs more are hidden and counted below the list. Each row is fitted on its own, not split across several crafts, and patterns aren\'t counted.</p>\n    <p><b>Faction patterns.</b>',
+  },
+  {
+    file: "money.js",
+    marker: 'flags, risky, supplyCap, overBudget };',
+    find: 'flags, risky, supplyCap };',
+    replace: 'flags, risky, supplyCap, overBudget };',
+  },
+  {
+    file: "money.js",
+    marker: 'if (e.overBudget) { hidden.budget++; continue; }',
+    find: '    if (e.risky && !state.risky) { hidden.risky++; continue; }\n',
+    replace: '    if (e.risky && !state.risky) { hidden.risky++; continue; }\n    if (e.overBudget) { hidden.budget++; continue; } // fork: gold to craft with\n',
+  },
 ];
 
 let applied = 0, failed = 0;
