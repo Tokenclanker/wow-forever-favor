@@ -150,7 +150,7 @@ if (castSec) {
   });
 }
 
-// Bartering (Legacy talent): 5% / 10% off every vendor price. fork-barter.js applies it as the data loads, so a
+// Bartering (Legacy talent): 5% / 10% off every vendor price, and Honored reputation: 10% more. fork-barter.js applies it as the data loads, so a
 // change reloads the page. Shown on Money making, Leveling, Writs and Craft or buy; saved as wff:bartering.
 const barterAt = document.getElementById("budget") || document.getElementById("otPtsCtl") || document.getElementById("bonus") || document.getElementById("qty");
 if (barterAt) {
@@ -161,10 +161,22 @@ if (barterAt) {
   box.innerHTML = `<label for="bartering" title="Legacy talent (Professions tree): reduces the gold price of items from all vendors by 5% per rank. Every vendor price on the site is lowered by it; the page reloads when you change it.">Bartering (Legacy)</label><select id="bartering"><option value="0">None</option><option value="1">Rank 1 (5% off vendors)</option><option value="2">Rank 2 (10% off vendors)</option></select>`;
   const sel = box.querySelector("select");
   sel.value = String(rank);
-  (barterAt.classList.contains("ctl") ? barterAt : barterAt.closest(".ctl")).after(box);
+  // reputation: Honored with the vendor's faction takes another 10% off (fork-barter.js)
+  let hon = false;
+  try { hon = JSON.parse(localStorage.getItem("wff:vendorHonored") ?? "false") === true; } catch {}
+  const rep = document.createElement("div");
+  rep.className = "ctl";
+  rep.innerHTML = `<label for="vendorHonored" title="Honored or above with a vendor's faction takes 10% off its prices. The site can't tell which faction each vendor belongs to, so this assumes you buy where you are Honored, such as your home city.">Vendor reputation</label><select id="vendorHonored"><option value="0">Below Honored</option><option value="1">Honored or above (10% off)</option></select>`;
+  const repSel = rep.querySelector("select");
+  repSel.value = hon ? "1" : "0";
+  (barterAt.classList.contains("ctl") ? barterAt : barterAt.closest(".ctl")).after(box, rep);
   sel.addEventListener("change", e => {
     try { localStorage.setItem("wff:bartering", JSON.stringify(Number(e.target.value))); } catch {}
     location.reload(); // vendor prices are lowered as the data loads
+  });
+  repSel.addEventListener("change", e => {
+    try { localStorage.setItem("wff:vendorHonored", JSON.stringify(e.target.value === "1")); } catch {}
+    location.reload();
   });
 }
 
