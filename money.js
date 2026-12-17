@@ -12,6 +12,8 @@ const MIN_HOURS = 6;          // sales history needed before measured rates repl
 const GUESS_ABSORB = 0.25;    // without history: the market absorbs a quarter of what is listed, per day
 const CROWD_DAYS = 2;         // above this many days of supply your share shrinks in proportion
 const OVER_DAYS = 3;          // above this many days of supply the market is flagged oversupplied
+const MAX_SELL_DAYS = 7;      // fork: a day's crafts take at most this many days to sell (6 expired 24 h auctions)
+const pctDay = x => !isFinite(x) ? "∞" : `${x >= 0.1 ? Math.round(x * 100) : (x * 100).toFixed(1)}% a day`; // fork: return on gold
 const THIN = 1.15;            // a day's reagents costing 15%+ more than the top listings = thin reagent market
 const SPIKE = 1.5;            // recent price 50%+ above the earlier average = possible manipulation
 const SELL_DAYS = 1;          // a day's crafts sell over about a day: falling prices are projected this far
@@ -152,7 +154,12 @@ function evaluate(r, env) {
   const perDay = guess ? nListed * GUESS_ABSORB : st.perDay;
   const supplyDays = guess ? null : perDay > 0 ? nListed / perDay : nListed > 0 ? Infinity : 0;
   const over = supplyDays != null && supplyDays > OVER_DAYS;
-  const deposit = vend ? Math.round(vend * DEPOSIT) * (over ? 2 : 1) : 0;
+  // fork: an auction lasts 24 h at most, so a day's crafts take about the days of supply on the AH to sell (at least
+  // 1, at most 7). Each day past the first is an expired listing whose deposit is lost; the last one is returned.
+  const post = vend ? Math.round(vend * DEPOSIT) : 0; // deposit posted per listing
+  const sellDays = supplyDays == null ? 1 : Math.min(MAX_SELL_DAYS, Math.max(1, supplyDays));
+  const relists = sellDays - 1;
+  const deposit = supplyDays == null ? post : Math.round(post * relists); // lost per unit sold; one when no sales measured
   const ahNet = gross != null ? Math.floor(gross * AH_CUT) - deposit : null;
   const toVendor = vend != null && (ahNet == null || ahNet <= vend);
   const sellUnit = toVendor ? vend : ahNet;
@@ -171,8 +178,8 @@ function evaluate(r, env) {
   }
   let budgetCap = null, overBudget = false; // fork: gold to craft with: cut the day to what the budget buys (materials + deposits)
   if (state.budget > 0) {
-    const dep = toVendor ? 0 : deposit * r.qty;
-    const fits = m => { const d = m === 1 ? top : reagentCost(r, m, env); return d && d.cost + dep * m <= state.budget * 10000 ? d : null; };
+    const dep = toVendor ? 0 : post * r.qty, hold = toVendor ? 1 : sellDays; // posted deposits; gold is out until it sells
+    const fits = m => { const d = m === 1 ? top : reagentCost(r, m, env); return d && (d.cost + dep * m) * hold <= state.budget * 10000 ? d : null; };
     if (!fits(1)) overBudget = true; // hidden after the loss / low / risky filters, so those keep their counts
     else if (!fits(n)) {
       let lo = 1, hi = n;
@@ -202,7 +209,10 @@ function evaluate(r, env) {
   if (budgetCap != null) flags.push(["budget", "info", `Your ${n0(state.budget)}g covers ${budgetCap} craft${budgetCap === 1 ? "" : "s"} a day of this`]);
   const risky = flags.some(f => f[1] === "risk");
 
-  return { r, id, it, st, minList, nListed, levels, vend, gross, today, guess, perDay, supplyDays, over, deposit, ahNet, toVendor, sellUnit, share,
+  // fork: gold out for the days it takes to sell (materials and posted deposits for each day's crafts still on the
+  // AH), and the profit a day it earns: the return on gold, so slow markets that tie gold up rank lower by it
+  const hold = toVendor ? 1 : sellDays, tied = (cost + (toVendor ? 0 : post * r.qty)) * crafts * hold, roi = tied > 0 ? daily / tied : 0;
+  return { hold, tied, roi, sellDays, relists, post, r, id, it, st, minList, nListed, levels, vend, gross, today, guess, perDay, supplyDays, over, deposit, ahNet, toVendor, sellUnit, share,
     crafts, n, top, deep, cost, profit, margin, daily, tr, pat, flags, risky, supplyCap, overBudget };
 }
 
@@ -377,14 +387,15 @@ function detail(e, sales) {
        ${e.today !== e.gross ? `<li>Today (the lower)<b>${gold(e.today)}</b></li>
        <li>Falling ${Math.round(-e.tr.perDay * 100)}%/day: price when it sells<b>${gold(e.gross)}</b></li>` : `<li>Price used (the lower)<b>${gold(e.gross)}</b></li>`}
        <li>AH cut 5%<b>−${gold(e.gross - Math.floor(e.gross * AH_CUT))}</b></li>
-       <li>Lost deposit${e.over ? " ×2 (oversupplied)" : ""}<b>${e.deposit ? "−" + gold(e.deposit) : gold(0)}</b></li>
+       <li>Lost deposits${e.supplyDays == null ? " (one, no sales measured)" : e.relists > 0 ? ` (${rate(e.relists)} expired listings)` : " (sells within a day)"}<b>${e.deposit ? "−" + gold(e.deposit) : gold(0)}</b></li>
        <li>Net per unit<b>${gold(e.ahNet)}</b></li>
        ${e.vend ? `<li class="muted"><span>Vendor would pay</span><b>${gold(e.vend)}</b></li>` : ""}`;
   const market = e.toVendor ? `<li>Vendors buy any amount; assumed ${VENDOR_CRAFTS} crafts/day${e.supplyCap != null ? `, capped at ${e.supplyCap} by AH reagents` : ""}.</li>`
     : `<li>${e.guess ? "Guessed demand (¼ of listed)" : `Taken off the AH per day: bought or cancelled (${Math.round(sales.hours)} h of history)`}<b>${rate(e.perDay)}</b></li>
        ${e.supplyDays != null ? `<li>Days of supply on the AH<b>${rate(e.supplyDays)}</b></li>` : ""}
        <li>Your share${e.share < state.share ? " (reduced by competition)" : ""}<b>${pct(e.share)}</b></li>
-       <li>Crafts per day${e.crafts >= (NO_STACK.test(r.cat || "") ? MAX_GEAR_DAY : MAX_CRAFTS_DAY) ? (NO_STACK.test(r.cat || "") ? " (the most we count: it doesn't stack)" : " (the most we count)") : ""}<b>${rate(e.crafts)}</b></li>`;
+       <li>Crafts per day${e.crafts >= (NO_STACK.test(r.cat || "") ? MAX_GEAR_DAY : MAX_CRAFTS_DAY) ? (NO_STACK.test(r.cat || "") ? " (the most we count: it doesn't stack)" : " (the most we count)") : ""}<b>${rate(e.crafts)}</b></li>`
+    + `<li>Gold tied up${e.hold > 1 ? ` (for ${rate(e.hold)} days)` : ""}<b>${gold(Math.round(e.tied))}</b></li><li>Return on that gold<b>${pctDay(e.roi)}</b></li>`; // fork
   const pat = e.pat ? `<p class="fine">Pattern: ${e.pat.unknown ? `not on the AH or a vendor (Merchant's Favor vendor, drop or quest)${r.recipeItems.length ? " · " + r.recipeItems.map(id => wh(id, ITEMS[id]?.n || "pattern")).join(", ") : ""}`
     : `${wh(e.pat.id, ITEMS[e.pat.id]?.n || "pattern")} costs ${gold(e.pat.cost)}${r.src?.k === "vendor" && stockNote(ITEMS[r.src.item ?? e.pat.id]) ? ` · <span class="neg">the vendor (${esc(r.src.npc || "?")}) has ${stockNote(ITEMS[r.src.item ?? e.pat.id])}</span>` : ""}${e.profit > 0 ? ` · pays back after ${n0(Math.ceil(e.pat.cost / e.profit))} crafts${e.daily > 0 ? ` (~${rate(e.pat.cost / e.daily)} days)` : ""}` : ""}`}</p>` : "";
   const flags = e.flags.length ? `<ul class="mm-flaglist">${e.flags.map(([t, k, why]) => `<li><span class="mm-flag ${k}">${t}</span> ${esc(why)}</li>`).join("")}</ul>` : "";
@@ -416,7 +427,7 @@ function render() {
   const best = rows.find(e => e.profit > 0);
   const profitable = rows.filter(e => e.profit > 0).length;
   const LOW_STAKE = 500 * 10000; // fork: the "small stake" tile: gold a day's crafts tie up, at most this
-  const stake = e => (e.cost + (e.toVendor ? 0 : (e.deposit || 0) * e.r.qty)) * e.crafts;
+  const stake = e => e.tied; // fork: gold out for the days it takes to sell
   const small = rows.find(e => e.profit > 0 && stake(e) <= LOW_STAKE);
   $("#summary").innerHTML = `
     <div class="pick"><span class="eyebrow">Best by ${{ daily: "profit per day", craft: "profit per craft", margin: "margin" }[state.sort]}</span><b>${best ? (state.sort === "daily" ? pl(best.daily) : state.sort === "craft" ? pl(best.profit) : pct(best.margin)) : "—"}</b><small>${best ? esc(best.r.name) : "nothing profitable with these settings"}</small></div>
@@ -443,7 +454,7 @@ function render() {
       <td class="num">${gold(e.cost)}${e.flags.some(f => f[0] === "thin reagents") ? `<small>top ${gold(e.top.cost)}</small>` : ""}</td>
       <td class="num">${pl(e.profit)}<small>${e.cost > 0 ? pct(e.margin) + " margin" : ""}</small></td>
       <td class="num">${market}</td>
-      <td class="num">${e.toVendor ? `${n0(e.crafts * r.qty)}` : rate(e.crafts * r.qty)}${r.qty > 1 ? `<small>${rate(e.crafts)} craft${e.crafts === 1 ? "" : "s"}</small>` : ""}<small title="Materials for a day's crafts plus AH deposits: gold you have out until they sell">${(g => `${g < 1 ? "under " : ""}<span class="g">${Math.max(1, Math.round(g)).toLocaleString("en-GB")}<i>g</i></span>`)((e.cost + (e.toVendor ? 0 : (e.deposit || 0) * r.qty)) * e.crafts / 10000)} tied up</small></td>
+      <td class="num">${e.toVendor ? `${n0(e.crafts * r.qty)}` : rate(e.crafts * r.qty)}${r.qty > 1 ? `<small>${rate(e.crafts)} craft${e.crafts === 1 ? "" : "s"}</small>` : ""}<small title="Materials for a day's crafts plus AH deposits: gold you have out until they sell">${(g => `${g < 1 ? "under " : ""}<span class="g">${Math.max(1, Math.round(g)).toLocaleString("en-GB")}<i>g</i></span>`)(e.tied / 10000)} tied up</small>${e.hold > 1 ? `<small>for ${rate(e.hold)} days</small>` : ""}</td>
       <td class="num mm-daily">${pl(e.daily)}</td>
     </tr>${open ? detail(e, sales) : ""}`;
   }).join("") || `<tr><td colspan="7" class="empty">No crafts match. Raise your skill, or lower the filters under More options.</td></tr>`;

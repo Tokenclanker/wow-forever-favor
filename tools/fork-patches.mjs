@@ -986,6 +986,68 @@ import { planGold, pouch, pouchTile } from "./fork-writ-gold.js"; // fork: Coin 
     find: "    <h3>Patterns, stations and what",
     replace: "    <p><b>Only under a day of supply</b> (Filters) keeps crafts whose listed units go off the AH within a day at the measured rate (days of supply under 1). An auction lasts at most 24 hours, so in a slower market your listing can expire and cost its deposit before it sells. Crafts you sell to a vendor aren't affected; crafts with no sales measured yet are hidden by it.</p>\n    <h3>Patterns, stations and what",
   },
+  {
+    // 51. Money making: slow markets. A day's crafts take max(1, days of supply) days to sell (cap 7): lost deposits
+    //     scale with it, gold tied up counts those days (and the budget checks it), details show the return on it.
+    file: "money.js",
+    marker: "const MAX_SELL_DAYS = 7;",
+    find: "const OVER_DAYS = 3;          // above this many days of supply the market is flagged oversupplied\n",
+    replace: "const OVER_DAYS = 3;          // above this many days of supply the market is flagged oversupplied\nconst MAX_SELL_DAYS = 7;      // fork: a day's crafts take at most this many days to sell (6 expired 24 h auctions)\nconst pctDay = x => !isFinite(x) ? \"∞\" : `${x >= 0.1 ? Math.round(x * 100) : (x * 100).toFixed(1)}% a day`; // fork: return on gold\n",
+  },
+  {
+    file: "money.js",
+    marker: "const relists = sellDays - 1;",
+    find: "  const deposit = vend ? Math.round(vend * DEPOSIT) * (over ? 2 : 1) : 0;\n",
+    replace: "  // fork: an auction lasts 24 h at most, so a day's crafts take about the days of supply on the AH to sell (at least\n  // 1, at most 7). Each day past the first is an expired listing whose deposit is lost; the last one is returned.\n  const post = vend ? Math.round(vend * DEPOSIT) : 0; // deposit posted per listing\n  const sellDays = supplyDays == null ? 1 : Math.min(MAX_SELL_DAYS, Math.max(1, supplyDays));\n  const relists = sellDays - 1;\n  const deposit = supplyDays == null ? post : Math.round(post * relists); // lost per unit sold; one when no sales measured\n",
+  },
+  {
+    file: "money.js",
+    marker: "(d.cost + dep * m) * hold <= state.budget * 10000",
+    find: "    const dep = toVendor ? 0 : deposit * r.qty;\n    const fits = m => { const d = m === 1 ? top : reagentCost(r, m, env); return d && d.cost + dep * m <= state.budget * 10000 ? d : null; };\n",
+    replace: "    const dep = toVendor ? 0 : post * r.qty, hold = toVendor ? 1 : sellDays; // posted deposits; gold is out until it sells\n    const fits = m => { const d = m === 1 ? top : reagentCost(r, m, env); return d && (d.cost + dep * m) * hold <= state.budget * 10000 ? d : null; };\n",
+  },
+  {
+    file: "money.js",
+    marker: "return { hold, tied, roi, sellDays, relists, post,",
+    find: "  return { r, id, it, st, minList,",
+    replace: "  // fork: gold out for the days it takes to sell (materials and posted deposits for each day's crafts still on the\n  // AH), and the profit a day it earns: the return on gold, so slow markets that tie gold up rank lower by it\n  const hold = toVendor ? 1 : sellDays, tied = (cost + (toVendor ? 0 : post * r.qty)) * crafts * hold, roi = tied > 0 ? daily / tied : 0;\n  return { hold, tied, roi, sellDays, relists, post, r, id, it, st, minList,",
+  },
+  {
+    file: "money.js",
+    marker: "const stake = e => e.tied; // fork",
+    find: "  const stake = e => (e.cost + (e.toVendor ? 0 : (e.deposit || 0) * e.r.qty)) * e.crafts;\n",
+    replace: "  const stake = e => e.tied; // fork: gold out for the days it takes to sell\n",
+  },
+  {
+    file: "money.js",
+    marker: "(e.tied / 10000)} tied up</small>${e.hold > 1",
+    find: "((e.cost + (e.toVendor ? 0 : (e.deposit || 0) * r.qty)) * e.crafts / 10000)} tied up</small>",
+    replace: "(e.tied / 10000)} tied up</small>${e.hold > 1 ? `<small>for ${rate(e.hold)} days</small>` : \"\"}",
+  },
+  {
+    file: "money.js",
+    marker: "<li>Lost deposits${",
+    find: "<li>Lost deposit${e.over ? \" ×2 (oversupplied)\" : \"\"}<b>",
+    replace: "<li>Lost deposits${e.supplyDays == null ? \" (one, no sales measured)\" : e.relists > 0 ? ` (${rate(e.relists)} expired listings)` : \" (sells within a day)\"}<b>",
+  },
+  {
+    file: "money.js",
+    marker: "<li>Return on that gold<b>",
+    find: "<b>${rate(e.crafts)}</b></li>`;",
+    replace: "<b>${rate(e.crafts)}</b></li>`\n    + `<li>Gold tied up${e.hold > 1 ? ` (for ${rate(e.hold)} days)` : \"\"}<b>${gold(Math.round(e.tied))}</b></li><li>Return on that gold<b>${pctDay(e.roi)}</b></li>`; // fork",
+  },
+  {
+    file: "money.html",
+    marker: "each day past the first is an expired auction",
+    find: "we charge one lost deposit per unit sold, two when the market is oversupplied.",
+    replace: "an auction lasts 24 hours at most, so a day's crafts take about the days of supply on the AH to sell (at least 1, at most 7) and each day past the first is an expired auction whose deposit is lost. A market that sells within a day loses none; with no sales measured yet we charge one.",
+  },
+  {
+    file: "money.html",
+    marker: "<p><b>Return on gold tied up.</b>",
+    find: "    <p><b>Deposit.</b>",
+    replace: "    <p><b>Return on gold tied up.</b> A day's crafts tie up their materials and posted deposits until they sell, which in a slow market is the days of supply on the AH (at least 1, at most 7), so that gold is out for that many days and \"tied up\" shows the whole of it. <i>Gold to craft with</i> is checked against it. Each craft's details show the return on that gold (profit per day ÷ gold tied up): what a slow market costs you is the gold you can't use for anything else while it sits on the AH.</p>\n    <p><b>Deposit.</b>",
+  },
 ];
 
 let applied = 0, failed = 0;
