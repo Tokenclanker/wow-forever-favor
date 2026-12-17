@@ -3,6 +3,7 @@ import { FISH_SECONDS, catchChance, spotYield, lureOptions, openSpots, sameCatch
 import { campGate } from "./fork-camp.js"; // fork: camp stations
 import { extraCatches, schoolTime } from "./fork-fish.js"; // fork: Forever-only catches
 import { lureYield, lureNote } from "./fork-fish.js"; // fork: Luremaster
+import { aucShop, aucClick } from "./fork-money.js"; // fork: Auctionator list per craft
 
 // --- rules (explained on the page under "How this is calculated") -------------------------
 const AH_CUT = 0.95;          // the AH keeps 5% of the sale price
@@ -373,7 +374,7 @@ function detail(e, sales) {
   const flags = e.flags.length ? `<ul class="mm-flaglist">${e.flags.map(([t, k, why]) => `<li><span class="mm-flag ${k}">${t}</span> ${esc(why)}</li>`).join("")}</ul>` : "";
   return `<tr class="detail"><td colspan="7">
     <div class="mm-detail">
-      <div><h3>Reagents per craft</h3><ul class="mm-kv">${reag}<li class="tot">Total${e.n > 1 ? ` (bought for ${n0(e.n)} crafts)` : ""}<b>${gold(e.cost)}</b></li>${e.n > 1 ? `<li class="muted"><span>Top listings only</span><b>${gold(e.top.cost)}</b></li>` : ""}</ul></div>
+      <div><h3>Reagents per craft</h3><ul class="mm-kv">${reag}<li class="tot">Total${e.n > 1 ? ` (bought for ${n0(e.n)} crafts)` : ""}<b>${gold(e.cost)}</b></li>${e.n > 1 ? `<li class="muted"><span>Top listings only</span><b>${gold(e.top.cost)}</b></li>` : ""}</ul>${aucShop(e, ITEMS)}</div>
       <div><h3>Selling${r.qty > 1 ? ` (${r.qty} per craft)` : ""}</h3><ul class="mm-kv">${sell}</ul></div>
       <div><h3>Market</h3><ul class="mm-kv">${market}</ul></div>
     </div>
@@ -622,7 +623,7 @@ function bind() {
     }
   };
   const toggle = tr => { const id = Number(tr.dataset.id); state.open.has(id) ? state.open.delete(id) : state.open.add(id); render(); };
-  $("#rows").onclick = e => { if (e.target.closest("a")) return; const tr = e.target.closest("tr.row"); if (tr) toggle(tr); };
+  $("#rows").onclick = e => { if (e.target.closest("a")) return; if (aucClick(e)) return; const tr = e.target.closest("tr.row"); if (tr) toggle(tr); };
   $("#rows").onkeydown = e => { const tr = e.target.closest("tr.row"); if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggle(tr); } };
 }
 

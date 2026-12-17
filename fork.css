@@ -120,3 +120,7 @@ details.rt-import { margin: 0 0 var(--sp-3, 12px); }
 .rt-import-body { display: grid; gap: 8px; margin-top: 8px; }
 .rt-import-body .hint { margin: 0; }
 .rt-import-body textarea { width: 100%; font: 12px/1.4 ui-monospace, monospace; }
+
+/* Money making: Auctionator list under a craft's reagents (fork-money.js) */
+.mm-auc { margin: .6rem 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
+.mm-auc small { line-height: 1.35; }

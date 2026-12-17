@@ -778,6 +778,33 @@ import { planGold, pouch, pouchTile } from "./fork-writ-gold.js"; // fork: Coin 
     find: '    if (hit) hit[1] += spot.seasonal; else out.push([id, spot.seasonal]);\n  }\n  return out;',
     replace: '    if (hit) hit[1] += spot.seasonal; else out.push([id, spot.seasonal]);\n  }\n  out.school = !!spot.school; // fork: Luremaster repeats a school catch\n  return out;',
   },
+  {
+    // 45. Money making: "Copy for Auctionator" in a craft's expanded view (fork-money.js): the AH items for the
+    //     day's crafts, sub-craft reagents and an AH pattern included.
+    file: "money.js",
+    marker: 'aucShop, aucClick',
+    find: 'import { lureYield, lureNote } from "./fork-fish.js"; // fork: Luremaster\n',
+    replace: 'import { lureYield, lureNote } from "./fork-fish.js"; // fork: Luremaster\nimport { aucShop, aucClick } from "./fork-money.js"; // fork: Auctionator list per craft\n',
+  },
+  {
+    file: "money.js",
+    marker: '</ul>${aucShop(e, ITEMS)}</div>',
+    find: '<li class="muted"><span>Top listings only</span><b>${gold(e.top.cost)}</b></li>` : ""}</ul></div>',
+    replace: '<li class="muted"><span>Top listings only</span><b>${gold(e.top.cost)}</b></li>` : ""}</ul>${aucShop(e, ITEMS)}</div>',
+  },
+  {
+    file: "money.js",
+    marker: 'if (aucClick(e)) return;',
+    find: '$("#rows").onclick = e => { if (e.target.closest("a")) return;',
+    replace: '$("#rows").onclick = e => { if (e.target.closest("a")) return; if (aucClick(e)) return;',
+  },
+  {
+    // 46. money.html explains the Auctionator button (patch 45)
+    file: "money.html",
+    marker: '<p><b>Copy for Auctionator.</b>',
+    find: '    <p><b>Faction patterns.</b>',
+    replace: '    <p><b>Copy for Auctionator.</b> A craft\'s details have a button that copies its AH items as an Auctionator shopping list, in the amounts for the crafts per day the row is priced for: reagents, what goes into parts you craft yourself, and the pattern when it comes from the AH (delete it from the list if you know it). Vendor items aren\'t included. In game: Auctionator\'s Shopping tab, Import, paste.</p>\n    <p><b>Faction patterns.</b>',
+  },
 ];
 
 let applied = 0, failed = 0;
