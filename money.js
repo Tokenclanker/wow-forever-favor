@@ -57,7 +57,7 @@ const state = {
   patterns: (v => ["all", "buyable", "trainer"].includes(v) && !(v === "all" && !store.get("mm:patternsV2", false)) ? v : "buyable")(store.get("mm:patterns", "buyable")),
   sort: (v => ["daily", "craft", "margin"].includes(v) ? v : "daily")(store.get("mm:sort", "daily")),
   ownMode: (v => ["market", "free"].includes(v) ? v : "market")(store.get("mm:ownMode", "market")),
-  own: new Set(store.get("mm:own", [])),
+  own: new Set(), // fork: "I gather my own" removed (the user does that math himself); controls hidden in money.html
   rare: store.get("mm:rare", false),
   risky: store.get("mm:risky", false),
   all: store.get("mm:all", false),

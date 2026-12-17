@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="style.css?v=cc9eb510">
 <link rel="stylesheet" href="money.css?v=44f7efc3">
 <!-- stamp: written by scripts/stamp.mjs, don't edit -->
-<script type="importmap">{"imports":{"./app.js":"./app.js?v=85f71faa","./common.js":"./common.js?v=6b6afe1f","./craft.js":"./craft.js?v=c4b2f123","./darkmoon.js":"./darkmoon.js?v=23c468b9","./data/crates.js":"./data/crates.js?v=752bfb40","./data/fishing.json":"./data/fishing.json?v=ec93b57b","./data/recipes.json":"./data/recipes.json?v=24ea0f26","./data/writ-turnins.json":"./data/writ-turnins.json?v=ff05c5f6","./data/writs.js":"./data/writs.js?v=82112508","./favor-cost.js":"./favor-cost.js?v=f41cb8e4","./fishing.js":"./fishing.js?v=c3dfe21c","./fork-barter.js":"./fork-barter.js?v=df12b184","./fork-camp.js":"./fork-camp.js?v=a114d182","./fork-favor.js":"./fork-favor.js?v=295a4d3d","./fork-fish.js":"./fork-fish.js?v=707dfb13","./fork-money.js":"./fork-money.js?v=c77e060b","./fork-writ-gold.js":"./fork-writ-gold.js?v=64b222e9","./fork-writs.js":"./fork-writs.js?v=7c8660f2","./fork.js":"./fork.js?v=cda200e5","./leveling.js":"./leveling.js?v=5daee0be","./money.js":"./money.js?v=802ec2b4","./writ-route.js":"./writ-route.js?v=1f094882","./writs.js":"./writs.js?v=7f9b01a8"}}</script>
+<script type="importmap">{"imports":{"./app.js":"./app.js?v=85f71faa","./common.js":"./common.js?v=6b6afe1f","./craft.js":"./craft.js?v=c4b2f123","./darkmoon.js":"./darkmoon.js?v=23c468b9","./data/crates.js":"./data/crates.js?v=752bfb40","./data/fishing.json":"./data/fishing.json?v=ec93b57b","./data/recipes.json":"./data/recipes.json?v=24ea0f26","./data/writ-turnins.json":"./data/writ-turnins.json?v=ff05c5f6","./data/writs.js":"./data/writs.js?v=82112508","./favor-cost.js":"./favor-cost.js?v=f41cb8e4","./fishing.js":"./fishing.js?v=c3dfe21c","./fork-barter.js":"./fork-barter.js?v=df12b184","./fork-camp.js":"./fork-camp.js?v=a114d182","./fork-favor.js":"./fork-favor.js?v=295a4d3d","./fork-fish.js":"./fork-fish.js?v=707dfb13","./fork-money.js":"./fork-money.js?v=c77e060b","./fork-writ-gold.js":"./fork-writ-gold.js?v=64b222e9","./fork-writs.js":"./fork-writs.js?v=7c8660f2","./fork.js":"./fork.js?v=cda200e5","./leveling.js":"./leveling.js?v=5daee0be","./money.js":"./money.js?v=cbc5565b","./writ-route.js":"./writ-route.js?v=1f094882","./writs.js":"./writs.js?v=7f9b01a8"}}</script>
 <!-- /stamp -->
 <link rel="stylesheet" href="fork-theme.css?v=6ee36b97">
 <script>const whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>
@@ -78,11 +78,11 @@
     <p class="hint" id="share-help">Your share: how much of each item's daily sales you expect to win against other sellers.</p>
     <p class="hint" id="budget-help">Gold to craft with: each craft's day of materials and deposits is cut to fit it, and its profit, gold tied up and Auctionator list follow. Empty means no limit.</p>
     <details class="more" data-remember="mm-more">
-      <summary>More options <small>gathering · recipes · filters</small></summary>
+      <summary>More options <small>reagents · recipes · filters</small></summary>
       <div class="opt-group">
         <h3 class="opt-h">Reagents</h3>
         <div class="controls">
-          <fieldset class="ctl profs mm-own">
+          <fieldset class="ctl profs mm-own" hidden>
             <legend>I gather my own</legend>
             <label><input type="checkbox" data-own="herb"> Herbs</label>
             <label><input type="checkbox" data-own="ore"> Ore, stone &amp; gems</label>
@@ -90,7 +90,7 @@
             <label><input type="checkbox" data-own="cloth"> Cloth</label>
             <label><input type="checkbox" data-own="fish"> Fish</label>
           </fieldset>
-          <div class="ctl ctl-wide">
+          <div class="ctl ctl-wide" hidden>
             <label for="ownmode">Count my own reagents at</label>
             <select id="ownmode">
               <option value="market">What selling them would get (recommended)</option>
@@ -227,7 +227,7 @@
     <p><b>Sell price.</b> The lower of the cheapest listing on your faction's AH and the average price units actually sold at (from the hourly sales tracker), minus the 5% AH cut. Prices move while you sell: when an item's price is falling, it is projected one day ahead. The bot tracks a market price (the average of the cheapest 10% of listed units, so one cheap listing can't fake a crash); until it has 24 h of that history the trend comes from sold prices, counted at half. A rising price is never projected. If that is below the vendor sell price, the item is valued at vendor price instead and flagged <i>vendor it</i>. You sell on your own faction's AH; Blackwater is only used to buy reagents.</p>
     <p><b>Deposit.</b> Assumed to be 15% of the item's vendor sell price per listing (the Classic faction-AH rate for a 12-hour auction). It is returned when the item sells, so only expired listings cost it: we charge one lost deposit per unit sold, two when the market is oversupplied. Items with no vendor price have no deposit.</p>
     <p><b>Reagent cost.</b> For each reagent the cheapest of: the vendor, the AH, or crafting it yourself from a recipe you know (bolts, bars, leather, up to 2 levels deep; tick Mining to smelt). AH reagents are priced by walking the order book for a whole day's worth of crafts, not just the top listing, so a single cheap listing can't create a fake margin. When the AH can't supply a full day, your crafts per day are capped at what it can supply.</p>
-    <p><b>Own gathered reagents.</b> If you tick a category under <i>I gather my own</i>, those reagents cost what you would get by selling them instead: the AH price (after the cut) for as many as the market buys a day at your share, the vendor price for the rest. So a day's worth of a common fish or herb is mostly worth its vendor price, because the AH can't absorb that many raw. That is the honest cost: farming isn't free, and crafting only pays if it beats selling the raw materials. You can switch this to <i>nothing</i> to see the profit including your farming time.</p>
+    <!-- fork: own gathered reagents removed -->
     <p><b>Copy for Auctionator.</b> A craft's details have a button that copies its AH items as an Auctionator shopping list, in the amounts for the crafts per day the row is priced for: reagents, what goes into parts you craft yourself, and the pattern when it comes from the AH (delete it from the list if you know it). Vendor items aren't included. In game: Auctionator's Shopping tab, Import, paste.</p>
     <p><b>Gold to craft with.</b> When set, each craft is planned for as many crafts a day as that gold buys: its materials (walked down the order book, so the cheapest listings first) plus the AH deposits. Fewer crafts can make each one cheaper, so the profit per craft can rise while the profit per day falls. Crafts whose single craft costs more are hidden and counted below the list. Each row is fitted on its own, not split across several crafts, and patterns aren't counted.</p>
     <p><b>Faction patterns.</b> A pattern sold by a vendor or given by a quest only for the other faction is counted only when someone has listed it on your AH (at that price); otherwise the craft is hidden.</p>
@@ -265,7 +265,7 @@
     </div>
   </div>
 </footer>
-<script type="module" src="money.js?v=802ec2b4"></script>
+<script type="module" src="money.js?v=cbc5565b"></script>
 <script type="module" src="fork.js?v=cda200e5"></script>
 </body>
 </html>

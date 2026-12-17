@@ -900,6 +900,37 @@ import { planGold, pouch, pouchTile } from "./fork-writ-gold.js"; // fork: Coin 
     find: '  if (!r.ok) throw new Error(path + " " + r.status);\n  return r.json();\n}',
     replace: '  if (!r.ok) throw new Error(path + " " + r.status);\n  const j = await r.json();\n  return /^data\\/(recipes|fishing)\\.json/.test(path) ? applyBartering(j) : j; // fork: Bartering\n}',
   },
+  {
+    // 49. Money making: "I gather my own" removed (hidden, never counted); Blackwater stays under Reagents.
+    file: "money.js",
+    marker: "own: new Set(), // fork: \"I gather my own\" removed",
+    find: "  own: new Set(store.get(\"mm:own\", [])),\n",
+    replace: "  own: new Set(), // fork: \"I gather my own\" removed (the user does that math himself); controls hidden in money.html\n",
+  },
+  {
+    file: "money.html",
+    marker: "<fieldset class=\"ctl profs mm-own\" hidden>",
+    find: "<fieldset class=\"ctl profs mm-own\">",
+    replace: "<fieldset class=\"ctl profs mm-own\" hidden>",
+  },
+  {
+    file: "money.html",
+    marker: "<div class=\"ctl ctl-wide\" hidden>\n            <label for=\"ownmode\">",
+    find: "<div class=\"ctl ctl-wide\">\n            <label for=\"ownmode\">",
+    replace: "<div class=\"ctl ctl-wide\" hidden>\n            <label for=\"ownmode\">",
+  },
+  {
+    file: "money.html",
+    marker: "<small>reagents · recipes · filters</small>",
+    find: "<small>gathering · recipes · filters</small>",
+    replace: "<small>reagents · recipes · filters</small>",
+  },
+  {
+    file: "money.html",
+    marker: "<!-- fork: own gathered reagents removed -->",
+    find: "    <p><b>Own gathered reagents.</b> If you tick a category under <i>I gather my own</i>, those reagents cost what you would get by selling them instead: the AH price (after the cut) for as many as the market buys a day at your share, the vendor price for the rest. So a day's worth of a common fish or herb is mostly worth its vendor price, because the AH can't absorb that many raw. That is the honest cost: farming isn't free, and crafting only pays if it beats selling the raw materials. You can switch this to <i>nothing</i> to see the profit including your farming time.</p>\n",
+    replace: "    <!-- fork: own gathered reagents removed -->\n",
+  },
 ];
 
 let applied = 0, failed = 0;
