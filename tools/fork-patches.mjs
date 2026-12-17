@@ -762,13 +762,21 @@ import { planGold, pouch, pouchTile } from "./fork-writ-gold.js"; // fork: Coin 
     file: "money.html",
     marker: 'extra fish from Luremaster',
     find: 'For each spot the best lure is picked: it counts only when the extra catches pay for it.',
-    replace: 'For each spot the best lure is picked: it counts only when the extra catches pay for it, plus the extra fish from Luremaster if you set that Legacy talent next to the pole (counted as one more of the fish caught on 25% or 50% of catches; chests, junk and gear aren\'t doubled).',
+    replace: 'For each spot the best lure is picked: it counts only when the extra catches pay for it, plus the extra fish from Luremaster if you set that Legacy talent next to the pole (on 25% or 50% of catches: the whole catch again at schools, wreckage and debris, elsewhere one more fish from that water\'s mix).',
   },
   {
     file: "index.html",
     marker: 'With the Luremaster Legacy talent',
     find: 'about 1,280 catches for 1–300.</p>',
-    replace: 'about 1,280 catches for 1–300. With the Luremaster Legacy talent (set next to the pole), a lure also gives one more of the fish caught on 25% or 50% of catches; it adds no skill-ups.</p>',
+    replace: 'about 1,280 catches for 1–300. With the Luremaster Legacy talent (set next to the pole), a lure also gives an extra on 25% or 50% of catches (the whole catch again at schools, wreckage and debris, elsewhere one more fish from that water\'s mix); it adds no skill-ups.</p>',
+  },
+  {
+    // 44. Luremaster at schools, wreckage and debris repeats the whole catch (players' report), so spotYield marks
+    //     school spots' yield (fork-fish.js lureYield / lureExtra read it).
+    file: "fishing.js",
+    marker: 'out.school = !!spot.school',
+    find: '    if (hit) hit[1] += spot.seasonal; else out.push([id, spot.seasonal]);\n  }\n  return out;',
+    replace: '    if (hit) hit[1] += spot.seasonal; else out.push([id, spot.seasonal]);\n  }\n  out.school = !!spot.school; // fork: Luremaster repeats a school catch\n  return out;',
   },
 ];
 

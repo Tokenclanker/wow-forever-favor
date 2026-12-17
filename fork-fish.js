@@ -39,8 +39,10 @@ export function extraCatches(F, sp, price) {
 
 // Luremaster (Legacy talent, Professions tree): "While fishing with a Lure active, you have a 25% / 50% chance to catch
 // an extra fish" (ranks 1 and 2, in-game tooltip). Set next to the fishing pole (fork.js), saved as wff:luremaster.
-// Counted as one more of the fish you caught; chest contents, junk and gear from a catch aren't doubled. It doesn't
-// add skill-ups: fishing skill counts catches, not fish.
+// Players see the extra repeat the catch at schools, wreckage and debris, so there the whole catch counts again
+// (a wreckage catch's trunk contents included). In open water the extra isn't always the same fish: it's counted as
+// one more fish from that water's mix (chest contents, junk and gear aren't doubled). It doesn't add skill-ups:
+// fishing skill counts catches, not fish. `y.school` is set by spotYield (fork patch) for school spots.
 const FISH_NAME = /fish|snapper|catfish|redgill|grouper|\seel\b|mightfish|salmon|lobster|mackerel|albacore|blackmouth|trout|\bcod\b|yellowtail|bass|squid|frenzy|racer|queenfish/i;
 export const luremaster = () => Math.max(0, Math.min(2, Math.round(Number(store.get("luremaster", 0)) || 0)));
 export function setLuremaster(rank) {
@@ -55,15 +57,15 @@ const isFish = (F, id) => {
   if (!b) boxedSet.set(F, b = new Set(F.boxed || []));
   return !b.has(id) && FISH_NAME.test(F.items[id]?.n || "");
 };
-// A spot's yield per catch with a lure active (`lured`): fish times 1.25 or 1.5. Returns `y` itself without Luremaster.
+// A spot's yield per catch with a lure active (`lured`): fish (at schools everything) times 1.25 or 1.5. Returns `y` itself without Luremaster.
 export function lureYield(F, y, lured) {
   const r = lured ? lureRate() : 0;
-  return r ? y.map(([id, n]) => [id, isFish(F, id) ? n * (1 + r) : n]) : y;
+  return r ? y.map(([id, n]) => [id, y.school || isFish(F, id) ? n * (1 + r) : n]) : y;
 }
 // The extra worth per catch from Luremaster with a lure active, `val(id)` = worth of one unit (0 without it).
 export function lureExtra(F, y, lured, val) {
   const r = lured ? lureRate() : 0;
-  return r ? y.reduce((a, [id, n]) => a + (isFish(F, id) ? n * r * val(id) : 0), 0) : 0;
+  return r ? y.reduce((a, [id, n]) => a + (y.school || isFish(F, id) ? n * r * val(id) : 0), 0) : 0;
 }
-// ", Luremaster +50% fish" after the lure's name, or "".
-export const lureNote = () => luremaster() ? `, Luremaster +${luremaster() * 25}% fish` : "";
+// ", Luremaster +50% catch" after the lure's name, or "".
+export const lureNote = () => luremaster() ? `, Luremaster +${luremaster() * 25}% catch` : "";

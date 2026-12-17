@@ -29,6 +29,7 @@ export function spotYield(spot) {
     const id = seasonFish(), hit = out.find(x => x[0] === id);
     if (hit) hit[1] += spot.seasonal; else out.push([id, spot.seasonal]);
   }
+  out.school = !!spot.school; // fork: Luremaster repeats a school catch
   return out;
 }
 // Price of one lure: vendor lures at the vendor, the rest from the AH (null = not available).
