@@ -17,7 +17,7 @@ const SEL = 'a[href*="wowhead.com/forever/item="]';
 
 const css = document.createElement("link");
 css.rel = "stylesheet";
-css.href = "fork.css?v=2026-12-17a"; // bump when fork.css changes
+css.href = "fork.css?v=2026-12-18a"; // bump when fork.css changes
 document.head.append(css);
 
 // Fork-only pages in the header tabs and footer tool list of every page.
@@ -103,10 +103,10 @@ if (patternsSel && !document.getElementById("spec")) {
   globalThis.wffSpec = cur;
   const box = document.createElement("div");
   box.className = "ctl ctl-wide spec-ctl";
-  box.innerHTML = `<span class="lbl">My specializations</span><div class="spec-row">${Object.entries(SPEC_OPTS).map(([prof, opts]) =>
+  box.innerHTML = `${document.getElementById("markets") ? "" : `<span class="lbl">My specializations</span>`}<div class="spec-row">${Object.entries(SPEC_OPTS).map(([prof, opts]) =>
     `<label class="spec-pick"><span>${prof}</span><select data-spec-prof="${prof}"><option value="0">None</option>${
       opts.map(([id, n]) => `<option value="${id}"${Number(cur[prof]) === id ? " selected" : ""}>${n}</option>`).join("")}</select></label>`).join("")}</div>
-    <p class="hint">Crafts that need a specialization you didn't pick are left out. Same setting as the leveling page.</p>`;
+    ${document.getElementById("markets") ? "" : `<p class="hint">Crafts that need a specialization you didn't pick are left out. Same setting as the leveling page.</p>`}`; // Money making explains it in its one hint
   patternsSel.closest(".ctl").after(box);
   box.addEventListener("change", e => {
     const sel = e.target.closest("select[data-spec-prof]");
@@ -121,7 +121,7 @@ if (patternsSel && !document.getElementById("spec")) {
 // station (Sewing Machine, Tanning Rack, Loom, …) waits for the skill to make that station yourself (fork-camp.js).
 // Off, those recipes stay in and the author's ⚠ station warnings show where they're needed.
 const campAnchor = document.getElementById("neutral")?.closest(".ctl") || document.getElementById("rare")?.closest(".ctl");
-if (campAnchor) {
+if (campAnchor && !document.getElementById("markets")) { // not on Money making (removed there, 2026-12-18; fork-camp.js skips it)
   let on = false;
   try { on = JSON.parse(localStorage.getItem("wff:campOwn") || "false"); } catch {}
   const l = document.createElement("label");

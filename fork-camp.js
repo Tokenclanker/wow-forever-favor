@@ -11,7 +11,7 @@ import { store } from "./common.js";
 const NOT_CAMP_ONLY = new Set(["Anvil", "Cooking Fire", "Forge"]);
 
 export function campGate(rec) {
-  if (!store.get("campOwn", false)) return 0;
+  if (!store.get("campOwn", false) || globalThis.document?.getElementById("markets")) return 0; // not on Money making
   let n = 0;
   for (const p of rec.professions) {
     const camp = p.recipes.filter(r => r.cat === "Camping").map(r => [r.name.toLowerCase(), r.learn]);

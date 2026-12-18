@@ -124,3 +124,6 @@ details.rt-import { margin: 0 0 var(--sp-3, 12px); }
 /* Money making: Auctionator list under a craft's reagents (fork-money.js) */
 .mm-auc { margin: .6rem 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
 .mm-auc small { line-height: 1.35; }
+
+/* Money making's compact More options (fork patch 55): checkboxes take a full row on phones */
+@media (max-width: 760px) { .mm-opts .controls .ctl:has(> .chk) { flex-basis: 100%; } }
