@@ -1423,6 +1423,7 @@ function bind() {
   $("#cookcatch").onchange = e => set("cookCatch", e.target.checked);
   $("#otOn").onchange = e => set("otOn", e.target.checked);
   $("#otPts").onchange = e => set("otPts", Number(e.target.value));
+  $("#otSel").onchange = e => { const v = Number(e.target.value); if (v) set("otPts", v); set("otOn", v > 0); }; // fork: one choice
   $("#neutral").onchange = e => set("neutral", e.target.checked);
   $("#stations").onchange = e => {
     const n = e.target.dataset.station; if (!n) return;
@@ -1642,7 +1643,7 @@ async function load() {
     $("#ffrom").value = state.ffrom; $("#fto").value = state.fto; $("#pole").value = String(state.pole); $("#castsec").value = state.castSec; $("#hourval").value = state.hourValue; $("#cookcatch").checked = state.cookCatch;
     $("#from").value = state.from; $("#to").value = state.to;
     $("#patterns").value = state.patterns; $("#time").value = state.time; $("#makeOwn").value = state.makeOwn ? "make" : "buy"; $("#level").value = state.level; $("#mode").value = state.mode; $("#sellmode").value = state.sell; $("#mining").checked = state.mining; $("#neutral").checked = state.neutral;
-    $("#otOn").checked = state.otOn; $("#otPts").value = String(state.otPts);
+    $("#otOn").checked = state.otOn; $("#otPts").value = String(state.otPts); $("#otSel").value = state.otOn ? String(state.otPts) : "0";
     $("#status").innerHTML = `Prices updated <b>${ago(PRICES.updated)}</b> · recipes from client build ${esc(REC.build)}`;
     bind(); render();
   } catch (e) {
