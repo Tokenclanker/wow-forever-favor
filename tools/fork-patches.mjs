@@ -868,9 +868,9 @@ const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards
   },
   {
     file: "money.html",
-    marker: "<small>reagents · recipes · filters</small>",
+    marker: "<small>recipes · filters</small>",
     find: "<small>gathering · recipes · filters</small>",
-    replace: "<small>reagents · recipes · filters</small>",
+    replace: "<small>recipes · filters</small>",
   },
   {
     file: "money.html",
@@ -1167,6 +1167,45 @@ const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards
     marker: "$(\"#otSel\").value = state.otOn",
     find: "$(\"#otOn\").checked = state.otOn; $(\"#otPts\").value = String(state.otPts);",
     replace: "$(\"#otOn\").checked = state.otOn; $(\"#otPts\").value = String(state.otPts); $(\"#otSel\").value = state.otOn ? String(state.otPts) : \"0\";",
+  },
+  {
+    // 57. Blackwater AH removed from Leveling and Money making (user, 2026-12-18): its listings are almost always
+    //     dearer; with it on, leveling routes saved at most ~7g (Tailoring) and some got dearer. Controls hidden,
+    //     state forced off, a link's bw= ignored. Patterns only the other faction can buy still show as such.
+    file: "leveling.js",
+    marker: "neutral: false, // fork: Blackwater removed",
+    find: "  neutral: store.get(\"neutral\", false),\n",
+    replace: "  neutral: false, // fork: Blackwater removed (user, 2026-12-18: almost always dearer; a saved choice is ignored)\n",
+  },
+  {
+    file: "money.js",
+    marker: "neutral: false, // fork: Blackwater removed",
+    find: "  neutral: store.get(\"neutral\", false),\n",
+    replace: "  neutral: false, // fork: Blackwater removed (user, 2026-12-18: almost always dearer; a saved choice is ignored)\n",
+  },
+  {
+    file: "leveling.js",
+    marker: "/* fork: bw= ignored",
+    find: "put(\"neutral\", bool(\"bw\"), \"neutral\");",
+    replace: "/* fork: bw= ignored (Blackwater removed) */",
+  },
+  {
+    file: "leveling.js",
+    marker: "state.neutral ? \"\" : \"\" /* fork: no Blackwater tip */",
+    find: "state.neutral ? \"\" : \"Blackwater\",",
+    replace: "state.neutral ? \"\" : \"\" /* fork: no Blackwater tip */,",
+  },
+  {
+    file: "index.html",
+    marker: "<label class=\"chk\" hidden><input id=\"neutral\"",
+    find: "<label class=\"chk\"><input id=\"neutral\" type=\"checkbox\"> Buy from Blackwater AH (neutral)</label>",
+    replace: "<label class=\"chk\" hidden><input id=\"neutral\" type=\"checkbox\"> Buy from Blackwater AH (neutral)</label><!-- fork: Blackwater removed -->",
+  },
+  {
+    file: "money.html",
+    marker: "<div class=\"ctl\" hidden><!-- fork: Blackwater removed -->",
+    find: "          <div class=\"ctl\">\n            <span class=\"lbl\">Reagents</span>\n            <label class=\"chk\"><input id=\"neutral\" type=\"checkbox\"> Also buy on Blackwater AH</label>",
+    replace: "          <div class=\"ctl\" hidden><!-- fork: Blackwater removed -->\n            <span class=\"lbl\">Reagents</span>\n            <label class=\"chk\"><input id=\"neutral\" type=\"checkbox\"> Also buy on Blackwater AH</label>",
   },
 ];
 

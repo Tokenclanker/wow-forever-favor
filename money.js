@@ -47,7 +47,7 @@ function gatherKind(id) {
 const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const state = {
   faction: store.get("faction", "horde"),
-  neutral: store.get("neutral", false),
+  neutral: false, // fork: Blackwater removed (user, 2026-12-18: almost always dearer; a saved choice is ignored)
   profs: (v => v && typeof v === "object" ? v : {})(store.get("mm:profs", {})), // name -> skill (missing = don't have it)
   share: (v => [0.1, 0.25, 0.5, 0.75, 1].includes(v) ? v : 0.5)(store.get("mm:share", 0.5)),
   budget: Math.max(0, num(store.get("mm:budget", 0), 0)), // fork: gold to craft with a day, 0 = no limit

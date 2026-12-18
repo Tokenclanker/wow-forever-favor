@@ -6,7 +6,7 @@ import { lureYield, lureExtra, lureNote, luremaster, setLuremaster } from "./for
 
 const state = {
   faction: store.get("faction", "horde"),
-  neutral: store.get("neutral", false),
+  neutral: false, // fork: Blackwater removed (user, 2026-12-18: almost always dearer; a saved choice is ignored)
   prof: store.get("lv:prof", "Alchemy"),
   from: store.get("lv:from", 1),
   to: store.get("lv:to", 300),
@@ -1251,7 +1251,7 @@ function render() {
     </div>`;
   const nextRank = p.capped ? RANKS.find(k => k.cap === p.capped) : null;
   $("#stuck").innerHTML = p.stuck ? `<p class="warn">Stopped at ${p.stuck.s}: the auction house doesn't have enough ${p.stuck.miss.map(id => wh(id, ITEMS[id]?.n || id)).join(", ") || "reagents"} for the remaining recipes. Try ${[
-      ["Blacksmithing", "Engineering"].includes(prof.name) && !state.mining ? '"I can smelt"' : "", state.neutral ? "" : "Blackwater",
+      ["Blacksmithing", "Engineering"].includes(prof.name) && !state.mining ? '"I can smelt"' : "", state.neutral ? "" : "" /* fork: no Blackwater tip */,
       state.patterns === "all" ? "" : "more recipes (Recipes I can use)", stationsFor(prof).length ? "stations" : ""].filter(Boolean).join(", ") || "another route"} — or farm those yourself.</p>`
     : nextRank ? `<p class="warn">Stops at ${p.capped}: ${nextRank.name} ${esc(prof.name)} ${TRAINERS[prof.name]?.[nextRank.name]?.both?.startsWith("quest") || TRAINERS[prof.name]?.[nextRank.name]?.[state.faction]?.startsWith("quest") ? "is a quest that needs" : "needs"} character level ${rankLevel(prof.name, nextRank)} (you set ${state.level}). Change "Character level" under More options to plan further.</p>` : "";
 
@@ -1571,7 +1571,7 @@ function applyHash() {
   put("faction", pick("f", ["alliance", "horde"]), "faction");
   put("level", num("lvl", 1, 60)); put("time", num("t", 0, 1e6, false)); put("makeOwn", bool("mk"));
   const w = num("wait", 1, 7); put("wait", [1, 3, 7].includes(w) ? w : null);
-  put("mode", pick("m", ["afk", "profit", "quick", "budget"])); put("mining", bool("mine")); put("de", pick("de", ["alt", "self", "off"])); put("neutral", bool("bw"), "neutral");
+  put("mode", pick("m", ["afk", "profit", "quick", "budget"])); put("mining", bool("mine")); put("de", pick("de", ["alt", "self", "off"])); /* fork: bw= ignored (Blackwater removed) */
   const ot = num("ot", 0, 5); if (ot != null) { put("otOn", ot > 0); if (ot > 0) put("otPts", ot); }
   put("ffrom", num("ff", 1, 299)); put("fto", num("ft", 2, 300));
   const pole = num("pole", 0, 35); put("pole", POLES.includes(pole) ? pole : null);
