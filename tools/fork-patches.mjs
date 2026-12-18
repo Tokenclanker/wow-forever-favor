@@ -995,6 +995,50 @@ const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards
     find: "    <p><b>Deposit.</b>",
     replace: "    <p><b>Return on gold tied up.</b> A day's crafts tie up their materials and posted deposits until they sell, which in a slow market is the days of supply on the AH (at least 1, at most 7), so that gold is out for that many days and \"tied up\" shows the whole of it. <i>Gold to craft with</i> is checked against it. Each craft's details show the return on that gold (profit per day ÷ gold tied up): what a slow market costs you is the gold you can't use for anything else while it sits on the AH.</p>\n    <p><b>Deposit.</b>",
   },
+  {
+    // 52. Money making: the Gold / hour column and sort are hidden (user's choice, 2026-12-18): cast time alone
+    //     leaves out buying, posting and relisting, so fast crafts showed hourly rates no one can reach.
+    file: "money.html",
+    marker: "<!-- fork: no gold-per-hour sort -->",
+    find: "          <option value=\"hour\">Gold per hour of crafting</option>\n",
+    replace: "          <!-- fork: no gold-per-hour sort -->\n",
+  },
+  {
+    file: "money.html",
+    marker: "<!-- fork: Gold / hour column hidden -->",
+    find: "<th class=\"num\" title=\"Gold you gain per hour of crafting, before counting your time, and how long one craft takes with the parts you make for it\">Gold / hour</th>",
+    replace: "<!-- fork: Gold / hour column hidden -->",
+  },
+  {
+    file: "money.html",
+    marker: "Crafts per day are capped at 8 hours of crafting (<i>slow craft</i>). <!-- fork -->",
+    find: "<b>Gold per hour</b> = gold gained per craft ÷ that time, before your time is charged. Crafts per day are capped at 8 hours of crafting (<i>slow craft</i>).",
+    replace: "Crafts per day are capped at 8 hours of crafting (<i>slow craft</i>). <!-- fork -->",
+  },
+  {
+    file: "money.js",
+    marker: "/* fork: Gold / hour column hidden",
+    find: "<td class=\"num\">${pl(e.perHour)}<small>${dur(e.secs)} each</small></td>",
+    replace: "${\"\" /* fork: Gold / hour column hidden: cast time alone made fast crafts look far better than they are */}",
+  },
+  {
+    file: "money.js",
+    marker: "<tr class=\"detail\"><td colspan=\"7\" data-fork=\"7 columns\">",
+    find: "<tr class=\"detail\"><td colspan=\"8\">",
+    replace: "<tr class=\"detail\"><td colspan=\"7\" data-fork=\"7 columns\">",
+  },
+  {
+    file: "money.js",
+    marker: "<td colspan=\"7\" data-fork=\"7 columns\" class=\"empty\">",
+    find: "<td colspan=\"8\" class=\"empty\">",
+    replace: "<td colspan=\"7\" data-fork=\"7 columns\" class=\"empty\">",
+  },
+  {
+    file: "money.js",
+    marker: "[\"daily\", \"craft\", \"margin\"].includes(v) ? v : \"daily\")(store.get(\"mm:sort\", \"daily\")), // fork: no gold-per-hour sort",
+    find: "[\"daily\", \"hour\", \"craft\", \"margin\"].includes(v) ? v : \"daily\")(store.get(\"mm:sort\", \"daily\")),",
+    replace: "[\"daily\", \"craft\", \"margin\"].includes(v) ? v : \"daily\")(store.get(\"mm:sort\", \"daily\")), // fork: no gold-per-hour sort",
+  },
 ];
 
 let applied = 0, failed = 0;

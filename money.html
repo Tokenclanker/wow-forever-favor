@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="style.css?v=cc9eb510">
 <link rel="stylesheet" href="money.css?v=44f7efc3">
 <!-- stamp: written by scripts/stamp.mjs, don't edit -->
-<script type="importmap">{"imports":{"./app.js":"./app.js?v=85f71faa","./common.js":"./common.js?v=e6b46a9e","./craft.js":"./craft.js?v=c4b2f123","./darkmoon.js":"./darkmoon.js?v=23c468b9","./data/crates.js":"./data/crates.js?v=c75f222b","./data/fishing.json":"./data/fishing.json?v=e36216b2","./data/recipes.json":"./data/recipes.json?v=7fb66cb9","./data/writ-turnins.json":"./data/writ-turnins.json?v=c2bec818","./data/writs.js":"./data/writs.js?v=6490f096","./favor-cost.js":"./favor-cost.js?v=f41cb8e4","./fishing.js":"./fishing.js?v=c3dfe21c","./fork-barter.js":"./fork-barter.js?v=df12b184","./fork-camp.js":"./fork-camp.js?v=a114d182","./fork-favor.js":"./fork-favor.js?v=bbdf0e44","./fork-fish.js":"./fork-fish.js?v=707dfb13","./fork-money.js":"./fork-money.js?v=c77e060b","./fork-writ-gold.js":"./fork-writ-gold.js?v=64b222e9","./fork-writs.js":"./fork-writs.js?v=47bdf537","./fork.js":"./fork.js?v=cda200e5","./leveling.js":"./leveling.js?v=e009c03d","./money.js":"./money.js?v=1895944d","./writ-route.js":"./writ-route.js?v=2c4b1986","./writs.js":"./writs.js?v=878c6351"}}</script>
+<script type="importmap">{"imports":{"./app.js":"./app.js?v=85f71faa","./common.js":"./common.js?v=e6b46a9e","./craft.js":"./craft.js?v=c4b2f123","./darkmoon.js":"./darkmoon.js?v=23c468b9","./data/crates.js":"./data/crates.js?v=c75f222b","./data/fishing.json":"./data/fishing.json?v=e36216b2","./data/recipes.json":"./data/recipes.json?v=7fb66cb9","./data/writ-turnins.json":"./data/writ-turnins.json?v=c2bec818","./data/writs.js":"./data/writs.js?v=6490f096","./favor-cost.js":"./favor-cost.js?v=f41cb8e4","./fishing.js":"./fishing.js?v=c3dfe21c","./fork-barter.js":"./fork-barter.js?v=df12b184","./fork-camp.js":"./fork-camp.js?v=a114d182","./fork-favor.js":"./fork-favor.js?v=bbdf0e44","./fork-fish.js":"./fork-fish.js?v=707dfb13","./fork-money.js":"./fork-money.js?v=c77e060b","./fork-writ-gold.js":"./fork-writ-gold.js?v=64b222e9","./fork-writs.js":"./fork-writs.js?v=47bdf537","./fork.js":"./fork.js?v=cda200e5","./leveling.js":"./leveling.js?v=e009c03d","./money.js":"./money.js?v=bb5ee1e6","./writ-route.js":"./writ-route.js?v=2c4b1986","./writs.js":"./writs.js?v=878c6351"}}</script>
 <!-- /stamp -->
 <link rel="stylesheet" href="fork-theme.css?v=6ee36b97">
 <script>const whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>
@@ -56,7 +56,7 @@
         <label for="sort">Rank by</label>
         <select id="sort">
           <option value="daily">Daily profit (sustainable)</option>
-          <option value="hour">Gold per hour of crafting</option>
+          <!-- fork: no gold-per-hour sort -->
           <option value="craft">Profit per craft</option>
           <option value="margin">Margin %</option>
         </select>
@@ -155,7 +155,7 @@
           <th class="num" title="After your crafting time, at what an hour is worth to you">Profit / craft</th>
           <th class="num" title="Units taken off your faction's AH per day (bought or cancelled) · units listed now · days of supply">Market</th>
           <th class="num" title="Units you can expect to sell per day at your share">You sell / day</th>
-          <th class="num" title="Gold you gain per hour of crafting, before counting your time, and how long one craft takes with the parts you make for it">Gold / hour</th>
+          <!-- fork: Gold / hour column hidden -->
           <th class="num" title="After your crafting time, at what an hour is worth to you">Profit / day</th>
         </tr></thead>
         <tbody id="rows"></tbody>
@@ -241,7 +241,7 @@
     <p><b>Faction patterns.</b> A pattern sold by a vendor or given by a quest only for the other faction is counted only when someone has listed it on your AH (at that price); otherwise the craft is hidden.</p>
     <p><b>Limited stock.</b> Some vendors sell a pattern one or two at a time and restock it after an hour or more; the pattern line says so (from Classic vendor data, Forever may differ).</p>
     <p><b>Profit per craft</b> = sell price × units made − reagent cost − your crafting time × what an hour is worth. <b>Margin</b> = profit ÷ reagent cost.</p>
-    <p><b>Crafting time.</b> Each recipe's cast time from the game client (3 seconds to a minute), plus the cast times of the parts you make for it, such as a fuse, powder or bar. A part is crafted instead of bought only when that is cheaper with your time counted. <b>Gold per hour</b> = gold gained per craft ÷ that time, before your time is charged. Crafts per day are capped at 8 hours of crafting (<i>slow craft</i>). Walking to a station, placing a camp and mailing aren't counted.</p>
+    <p><b>Crafting time.</b> Each recipe's cast time from the game client (3 seconds to a minute), plus the cast times of the parts you make for it, such as a fuse, powder or bar. A part is crafted instead of bought only when that is cheaper with your time counted. Crafts per day are capped at 8 hours of crafting (<i>slow craft</i>). <!-- fork --> Walking to a station, placing a camp and mailing aren't counted.</p>
     <p><b>Per day off the AH.</b> Blizzard's API never says what sold. The bot counts listings that vanished between hourly snapshots before they could expire: those were bought or cancelled by their seller, and the two look the same. So the figure is an upper limit on real sales; sellers who cancel and relist to undercut make it higher. It is used as demand. <b>Days of supply</b> = units listed ÷ units off the AH per day. With more than 2 days of supply on the AH your share shrinks in proportion (others are ahead of you in the queue); above 3 days the market is flagged <i>oversupplied</i>.</p>
     <p><b>You sell per day</b> = sales per day × your share, at most 100 crafts a day (more isn't a realistic session), or 20 for gear, weapons, bags and devices, which don't stack and fill your bags. <b>Profit per day</b> = profit per craft × crafts you can sell per day. This is what the list is ranked by: a big margin on something that sells once a week is worth less than a small one that sells fifty times a day.</p>
     <p><b>Before 6 hours of sales history</b> there is no measured rate yet, so demand is guessed as a quarter of the units listed now, per day. Those rows are marked <i>guess</i>.</p>
@@ -275,7 +275,7 @@
     </div>
   </div>
 </footer>
-<script type="module" src="money.js?v=1895944d"></script>
+<script type="module" src="money.js?v=bb5ee1e6"></script>
 <script type="module" src="fork.js?v=cda200e5"></script>
 </body>
 </html>

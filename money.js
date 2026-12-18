@@ -58,7 +58,7 @@ const state = {
   minSales: num(store.get("mm:minSales", 5), 5),
   // "all" used to be the default; old saved "all" choices move to "buyable" once
   patterns: (v => ["all", "buyable", "trainer"].includes(v) && !(v === "all" && !store.get("mm:patternsV2", false)) ? v : "buyable")(store.get("mm:patterns", "buyable")),
-  sort: (v => ["daily", "hour", "craft", "margin"].includes(v) ? v : "daily")(store.get("mm:sort", "daily")),
+  sort: (v => ["daily", "craft", "margin"].includes(v) ? v : "daily")(store.get("mm:sort", "daily")), // fork: no gold-per-hour sort
   ownMode: (v => ["market", "free"].includes(v) ? v : "market")(store.get("mm:ownMode", "market")),
   own: new Set(), // fork: "I gather my own" removed (the user does that math himself); controls hidden in money.html
   rare: store.get("mm:rare", false),
@@ -430,7 +430,7 @@ function detail(e, sales) {
   const pat = e.pat ? `<p class="fine">Pattern: ${e.pat.owned ? ownedPat(r, e.pat) : e.pat.unknown ? `not on the AH or a vendor (Merchant's Favor vendor, drop or quest)${r.recipeItems.length ? " · " + r.recipeItems.map(id => wh(id, ITEMS[id]?.n || "pattern")).join(", ") : ""}`
     : `${wh(e.pat.id, ITEMS[e.pat.id]?.n || "pattern")} costs ${gold(e.pat.cost)}${r.src?.k === "vendor" && stockNote(ITEMS[r.src.item ?? e.pat.id]) ? ` · <span class="neg">the vendor (${esc(r.src.npc || "?")}) has ${stockNote(ITEMS[r.src.item ?? e.pat.id])}</span>` : ""}${e.profit > 0 ? ` · pays back after ${n0(Math.ceil(e.pat.cost / e.profit))} crafts${e.daily > 0 ? ` (~${rate(e.pat.cost / e.daily)} days)` : ""}` : ""}`}</p>` : "";
   const flags = e.flags.length ? `<ul class="mm-flaglist">${e.flags.map(([t, k, why]) => `<li><span class="mm-flag ${k}">${t}</span> ${esc(why)}</li>`).join("")}</ul>` : "";
-  return `<tr class="detail"><td colspan="8">
+  return `<tr class="detail"><td colspan="7" data-fork="7 columns">
     <div class="mm-detail">
       <div><h3>Reagents per craft</h3><ul class="mm-kv">${reag}<li class="tot">Total${e.n > 1 ? ` (bought for ${n0(e.n)} crafts)` : ""}<b>${gold(e.cost)}</b></li>${e.n > 1 ? `<li class="muted"><span>Top listings only</span><b>${gold(e.top.cost)}</b></li>` : ""}</ul>${aucShop(e, ITEMS)}
         <h3>Time per craft</h3><ul class="mm-kv"><li>${esc(r.name)}<b>${dur(r.t || 0)}</b></li>${partTimes(e)}<li class="tot">Total<b>${dur(e.secs)}</b></li><li class="muted"><span>Worth, at ${state.hourValue}g an hour</span><b>${e.time >= 1 ? "−" + gold(e.time) : gold(0)}</b></li></ul></div>
@@ -487,10 +487,10 @@ function render() {
       <td class="num">${pl(e.profit)}<small>${e.cost > 0 ? pct(e.margin) + " margin" : ""}</small></td>
       <td class="num">${market}</td>
       <td class="num">${e.toVendor ? `${n0(e.crafts * r.qty)}` : rate(e.crafts * r.qty)}${r.qty > 1 ? `<small>${rate(e.crafts)} craft${e.crafts === 1 ? "" : "s"} · ${dur(e.crafts * e.secs)}</small>` : `<small>${dur(e.crafts * e.secs)} of crafting</small>`}<small title="Materials for a day's crafts plus AH deposits: gold you have out until they sell">${(g => `${g < 1 ? "under " : ""}<span class="g">${Math.max(1, Math.round(g)).toLocaleString("en-GB")}<i>g</i></span>`)(e.tied / 10000)} tied up</small>${e.hold > 1 ? `<small>for ${rate(e.hold)} days</small>` : ""}</td>
-      <td class="num">${pl(e.perHour)}<small>${dur(e.secs)} each</small></td>
+      ${"" /* fork: Gold / hour column hidden: cast time alone made fast crafts look far better than they are */}
       <td class="num mm-daily">${pl(e.daily)}</td>
     </tr>${open ? detail(e, sales) : ""}`;
-  }).join("") || `<tr><td colspan="8" class="empty">No crafts match. Raise your skill, or lower the filters under More options.</td></tr>`;
+  }).join("") || `<tr><td colspan="7" data-fork="7 columns" class="empty">No crafts match. Raise your skill, or lower the filters under More options.</td></tr>`;
 
   const h = [];
   if (rows.length > SHOW_MAX) h.push(`top ${SHOW_MAX} of ${rows.length} shown`);
