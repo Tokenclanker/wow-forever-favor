@@ -1,4 +1,4 @@
-import { $, store, esc, gold, makeBook, buyCost, consume, listed, minPrice, loadPrices, loadJson, ago, bindFaction, wh, marketTrend, projectPrice, trendLabel, aucList, copyToClipboard, stockNote, RARE_STATIONS, stationNote, stationWhere } from "./common.js";
+import { $, store, esc, gold, makeBook, buyCost, consume, listed, minPrice, loadPrices, loadJson, ago, bindFaction, wh, marketTrend, projectPrice, trendLabel, aucList, copyToClipboard, stockNote, repText, RARE_STATIONS, stationNote, stationWhere } from "./common.js";
 import { FISH_SECONDS, catchChance, catchesPerPoint, spotYield, lureOptions, openSpots, seasonFish, sameCatch, sameCatchText, fitPole } from "./fishing.js";
 import { campGate } from "./fork-camp.js"; // fork: camp stations
 import { extraCatches, schoolTime } from "./fork-fish.js"; // fork: Forever-only catches
@@ -32,6 +32,9 @@ const state = {
   otOn: store.get("lv:otOn", false), // Legacy perk Working Overtime on/off, and its points (1–5)
   otPts: (v => v >= 1 && v <= 5 ? v : 5)(Math.round(store.get("lv:otPts", 5))),
   owned: store.get("lv:owned", ""), // "Materials I already have": pasted "20x Linen Cloth" lines
+  // who disenchants crafts that pay more as dust / essence / shards: "alt" (an alt or friend: tradeable crafts only), "self"
+  // (this character has Enchanting: bind-on-pickup crafts too) or "off"
+  de: (v => ["alt", "self", "off"].includes(v) ? v : "alt")(store.get("lv:de", "alt")),
   // specialization per profession (spell id from recipes.json specs, 0 = none): {Blacksmithing: 9788, ...}
   spec: (v => v && typeof v === "object" ? v : {})(store.get("lv:spec", {})),
 
@@ -196,7 +199,7 @@ function allowed(r, stations = true) {
   if (r.source === "item") {
     if (state.patterns === "trainer") return false;
     if (otherFaction(r) && patternCost(BOOK0, r).unknown) return false; // other faction's vendor / quest, not on the AH
-    if (state.patterns === "vendor" && (r.src?.k !== "vendor" || otherFaction(r))) return false;
+    if (state.patterns === "vendor" && (r.src?.k !== "vendor" || r.src.rep || otherFaction(r))) return false;
     if ((state.patterns === "buyable" || state.patterns === "quest") && patternCost(BOOK0, r).unknown) return false;
   }
   return true;
@@ -204,6 +207,8 @@ function allowed(r, stations = true) {
 // Quest-reward patterns count only when "Recipes I can use" includes quests (or every pattern); by default a
 // quest pattern is used only when someone lists it on the AH.
 const questOk = () => state.patterns === "quest" || state.patterns === "all";
+// Patterns that need reputation to buy and learn (Cenarion Herb Bag): left out by default like quest patterns.
+const repOk = rep => !rep || questOk();
 // The specialization chosen for the current profession (a Master smith also has Weaponsmith).
 function specOk(id) {
   const mine = Number(state.spec[state.prof]) || 0;
@@ -218,16 +223,19 @@ function patternCost(book, r) {
   if (r.source === "trainer" && r.train) return { cost: r.train, how: "trainer" }; // trainer fee (Wowhead Forever data)
   if (r.source !== "item") return { cost: 0 };
   // a pattern in "Materials I already have" is known: nothing to buy
-  const own = (r.recipeItems || []).find(id => ownedParsed().items.get(id) > 0);
+  const own = [...(r.recipeItems || []), r.src?.item].find(id => ownedParsed().items.get(id) > 0);
   if (own) return { cost: 0, how: "owned", id: own };
   let best = null;
   for (const id of r.recipeItems) {
+    if (!repOk(ITEMS[id]?.rep)) continue;
     const p = minPrice(book, id);
     if (p != null && (!best || p < best.cost)) best = { cost: p, id, how: "ah" };
   }
   const s = r.src;
-  if (s?.k === "vendor" && s.cost != null && !otherFaction(r) && (!best || s.cost < best.cost)) best = { cost: s.cost, how: "vendor" };
+  if (s?.k === "vendor" && s.cost != null && repOk(s.rep) && !otherFaction(r) && (!best || s.cost < best.cost)) best = { cost: s.cost, how: "vendor" };
   if (s?.k === "quest" && questOk() && !otherFaction(r) && !best) best = { cost: 0, how: "quest" };
+  // "every pattern (I already own them)": nothing to pay (the other faction's patterns only when your AH lists them)
+  if (state.patterns === "all" && (best || !otherFaction(r))) return { cost: 0, how: "all" };
   return best || { cost: 0, unknown: true };
 }
 // Where a pattern comes from, for the step's tag and details.
@@ -236,8 +244,9 @@ const patItem = r => r.src?.item ?? r.recipeItems?.[0];
 function patternText(r, pc) {
   const s = r.src;
   if (pc?.how === "owned") return "pattern from your bags";
+  if (pc?.how === "all") return `counted as yours, no cost. If you don't have it: ${patternText(r)}`;
   if (pc?.how === "ah") return `pattern ${gold(pc.cost)} on AH`;
-  if (s?.k === "vendor") return `pattern from ${esc(s.npc)}${s.faction && s.faction !== "Both" ? ` (${esc(s.faction)})` : ""}, ${gold(s.cost)}${(n => n ? ` <span class="neg">· ${n}</span>` : "")(stockNote(ITEMS[patItem(r)]))}`;
+  if (s?.k === "vendor") return `pattern from ${esc(s.npc)}${s.faction && s.faction !== "Both" ? ` (${esc(s.faction)})` : ""}, ${gold(s.cost)}${(n => n ? ` <span class="neg">· ${n}</span>` : "")(stockNote(ITEMS[patItem(r)]))}${s.rep ? ` <span class="neg">· needs ${esc(repText(s.rep))}</span>` : ""}`;
   if (s?.k === "quest") return `pattern from the quest "${esc(s.quest)}"`;
   if (s?.k === "drop") return `pattern drops${s.from ? ` from ${esc(s.from)}` : ""}, not on the AH now`;
   if (s?.k === "new") return "new Forever pattern, source not in our data (Merchant's Favor vendors sell many)";
@@ -302,6 +311,11 @@ const CROWD_DAYS = 2;
 const QUICK_DAYS = 1, QUICK_UNDERCUT = 0.03, QUICK_SHARE = 0.5, QUICK_SLOW = 0.4, QUICK_CROWD = 1, QUICK_MAX_SUPPLY = 4, QUICK_MIN_SALES = 2, QUICK_ABSORB = 0.1;
 // the selling mode the page plans for: "Fast AH sales" always sells on the AH
 const sellMode = () => state.mode === "quick" ? "ah" : state.sell;
+// Disenchanting (recipes.json items[id].de -> disenchant[key] = [[material, chance %, min, max], ...]): the materials go on the
+// AH like crafts (DE_MIN_GAIN: a route that gains less than 50s from it skips it, it isn't worth the trades), up to your share of what the AH takes. An enchanter leveling Enchanting disenchants their own crafts.
+const DE_MIN_GAIN = 5000;
+const deMode = () => state.prof === "Enchanting" && state.de !== "off" ? "self" : state.de;
+const deLoot = id => { const it = ITEMS[id]; return it?.de && deMode() !== "off" && (!it.bop || deMode() === "self") ? REC.disenchant?.[it.de] : null; };
 let SALES = null, TRENDS = null;
 function salesInfo() {
   const fs = [state.faction, ...(state.neutral ? ["neutral"] : [])].map(f => SALES?.factions?.[f]).filter(Boolean);
@@ -321,7 +335,7 @@ function marketNow(book, id) {
 // a vendor: otherwise deposits, undercuts and the trips eat the difference.
 const AH_MIN_GAIN = 0.1, AH_MIN_COPPER = 20;
 const ahWorth = (unit, vend) => vend > 0 ? unit >= vend * (1 + AH_MIN_GAIN) && unit - vend >= AH_MIN_COPPER : unit > 0;
-function saleModel(book0, quick = false) {
+function saleModel(book0, quick = false, deOn = true) {
   const info = salesInfo();
   const sold = new Map(), made = new Map();
   const stats = new Map();
@@ -350,7 +364,11 @@ function saleModel(book0, quick = false) {
     return p == null ? null : Math.max(1, Math.floor(p * (quick ? 1 - QUICK_UNDERCUT : 1)));
   };
   // what you get per unit after the AH cut, at the price projected to when it sells
-  const ahUnit = id => { const p = listAt(id); return p == null ? null : Math.floor(projectPrice(p, trend(id), sellDays) * AH_CUT); };
+  const units1 = new Map(), caps = new Map(); // both fixed for the whole plan
+  const ahUnit = id => {
+    if (!units1.has(id)) { const p = listAt(id); units1.set(id, p == null ? null : Math.floor(projectPrice(p, trend(id), sellDays) * AH_CUT)); }
+    return units1.get(id);
+  };
   // days of supply on the AH: units listed / units sold per day
   const supplyDays = id => { const d = stat(id).perDay; const n = listed(book0, id); return d > 0 ? n / d : n > 0 ? Infinity : 0; };
   // units a day you can expect to sell (your share of what the AH takes); null before MIN_HOURS of history
@@ -361,28 +379,54 @@ function saleModel(book0, quick = false) {
     if (quick) return d < QUICK_MIN_SALES || sd > QUICK_MAX_SUPPLY ? 0 : d * (sd > QUICK_CROWD ? QUICK_SHARE * QUICK_CROWD / sd : QUICK_SHARE);
     return d * (sd > CROWD_DAYS ? SHARE * CROWD_DAYS / sd : SHARE); // crowded market: you get less of it
   };
-  const cap = id => {
+  const cap = id => caps.has(id) ? caps.get(id) : caps.set(id, capOf(id)).get(id);
+  const capOf = id => {
     if (info.ok) return Math.floor(rate(id) * days);
     const n = listed(book0, id);
     return !n ? 0 : quick ? Math.max(1, Math.floor(n * QUICK_ABSORB)) : Math.max(2, Math.floor(n * ABSORB));
   };
-  // value of selling `units` more of item id; commit=true records the sale
-  function value(id, units, commit) {
+  const mats = new Map(), deMade = new Map(); // material -> units from disenchanting; craft -> {n, gold} disenchanted
+  const yields = new Map(); // craft -> [[material, average units per disenchant]]
+  const yieldOf = id => yields.has(id) ? yields.get(id) : yields.set(id, (deLoot(id) || []).map(([m, pct, lo, hi]) => [m, pct / 100 * (lo + hi) / 2])).get(id);
+  const addDe = (id, n, gold) => {
+    for (const [m, e] of yieldOf(id)) mats.set(m, Math.max(0, (mats.get(m) || 0) + n * e));
+    const d = deMade.get(id) || deMade.set(id, { n: 0, gold: 0 }).get(id);
+    d.n = Math.max(0, d.n + n); d.gold = Math.max(0, d.gold + gold);
+  };
+  // value of selling `units` more of item id; commit=true records the sale. Each unit goes where it pays most: disenchanted
+  // (only when that beats both others by the ahWorth margin, since it's extra work), on the AH, or to a vendor.
+  // useDe=false leaves disenchanting out (see plan()'s deScore)
+  function value(id, units, commit, useDe = true) {
     const vend = ITEMS[id]?.s || 0;
     const unit = ahUnit(id);
     const room = unit != null && ahWorth(unit, vend) ? Math.max(0, cap(id) - (sold.get(id) || 0)) : 0;
-    const onAh = Math.min(units, room);
-    if (commit) { made.set(id, (made.get(id) || 0) + units); if (onAh) sold.set(id, (sold.get(id) || 0) + onAh); }
+    const ys = deOn && useDe ? yieldOf(id) : [];
+    let onAh = 0, de = 0, deGold = 0, deWait = 0, left = units;
+    while (left > 0) {
+      const ahLeft = room - onAh;
+      let each = 0, k = left; const sells = []; // one craft's materials at AH prices, for as many crafts as their markets take
+      for (const [m, e] of ys) {
+        const p = ahUnit(m), free = cap(m) - (sold.get(m) || 0) - (mats.get(m) || 0) - de * e;
+        if (p == null || free < e) continue;
+        each += e * p; k = Math.min(k, Math.max(1, Math.floor(free / e))); sells.push([m, e * p]);
+      }
+      if (each > 0 && ahWorth(each, Math.max(vend, ahLeft > 0 ? unit : 0))) {
+        if (quick) for (const [m, g] of sells) deWait += k * g * (rate(m) ? ((sold.get(m) || 0) + (mats.get(m) || 0)) / rate(m) : 0); // gold x days
+        de += k; deGold += k * each; left -= k;
+      } else { onAh = Math.min(left, Math.max(0, ahLeft)); break; }
+    }
+    if (commit) { made.set(id, (made.get(id) || 0) + units); if (onAh) sold.set(id, (sold.get(id) || 0) + onAh); if (de) addDe(id, de, deGold); }
     // days until these AH units sell on average, after what the route already sells of this item
     const days = onAh && rate(id) ? ((sold.get(id) || 0) - (commit ? onAh : 0) + onAh / 2) / rate(id) : 0;
-    return { vendor: vend * units, ah: onAh * unit + (units - onAh) * vend, onAh, unit, days };
+    return { vendor: vend * units, ah: onAh * unit + deGold + (units - onAh - de) * vend, onAh, unit, days, de, deGold, deWait };
   }
   // a later step used `units` of what was made: they are not sold after all
-  function unsell(id, units, onAh) {
+  function unsell(id, units, onAh, de = 0, deGold = 0) {
+    if (de) addDe(id, -de, -deGold);
     made.set(id, Math.max(0, (made.get(id) || 0) - units));
     sold.set(id, Math.max(0, (sold.get(id) || 0) - onAh));
   }
-  return { value, unsell, sold, made, ahUnit, listAt, stat, info, trend, supplyDays, rate, quick, days };
+  return { value, unsell, sold, made, mats, deMade, cap, ahUnit, listAt, stat, info, trend, supplyDays, rate, quick, days };
 }
 
 // --- fishing route --------------------------------------------------------------------------
@@ -471,9 +515,11 @@ function fishRoute(sales, want, cookWant = null) {
 // written guides do with grinding stones, bolts and blasting powder.
 // `usage`: skill points each recipe got in the first pass. A pattern or tool bought for a recipe is
 // spread over those points (at least 1), so a pattern bought for 2 crafts carries its full price.
+// `opts.deScore`: false picks recipes as if nothing could be disenchanted; what they make still is when that pays more.
+// `opts.de`: false = disenchant nothing (what render() compares with).
 // `opts.mode`: "afk" or "profit" (see AFK_STICK; render() also plans "profit" to compare). `opts.merge`: skill
 // point -> recipe id, from the first pass: points of a tiny step that a neighbouring step's recipe takes over.
-function plan(future = null, usage = null, cookWant = null, { mode = state.mode, merge = null, sell = null } = {}) {
+function plan(future = null, usage = null, cookWant = null, { mode = state.mode, merge = null, sell = null, deScore = true, de = true } = {}) {
   const afk = mode !== "profit", quick = mode === "quick", budget = mode === "budget"; // "quick" and "budget" use the "afk" step machinery
   sell = quick ? "ah" : sell ?? state.sell;
   const trace = afk ? new Map() : null; // skill point -> {runs: recipe id -> cost per point, penalty} (for merging)
@@ -487,7 +533,8 @@ function plan(future = null, usage = null, cookWant = null, { mode = state.mode,
   const learned = new Map(); // recipe id -> pattern info (charged once)
   const steps = []; const shopping = new Map(); let total = 0, stuck = null;
   const patterns = []; // patterns the route buys: [{r, pc, at}] (shopping list and export)
-  const sales = saleModel(BOOK0, quick); sales.sell = sell;
+  const sales = saleModel(BOOK0, quick, de && sell === "ah"); // vendor / "ignore sales" plans don't disenchant
+  sales.sell = sell;
   let resaleVendor = 0, resaleAh = 0;
   let ownedVend = 0, ownedAh = 0; // what the owned materials the route uses would have sold for (profit subtracts it)
   const demand = new Map(); // reagents this route uses (for the next pass)
@@ -529,7 +576,8 @@ function plan(future = null, usage = null, cookWant = null, { mode = state.mode,
       l.n -= k; n -= k;
       l.st.vendor -= k * l.vend; l.st.ah -= k * l.ah; l.st.onAh -= k * l.onAh;
       resaleVendor -= k * l.vend; resaleAh -= k * l.ah;
-      if (!l.owned) sales.unsell(id, k, k * l.onAh); // your own materials were never counted as sold
+      if (l.de && !l.owned) { l.st.de -= k * l.de; l.st.deGold -= k * l.deGold; }
+      if (!l.owned) sales.unsell(id, k, k * l.onAh, k * (l.de || 0), k * (l.deGold || 0)); // your own materials were never counted as sold
       l.st.kept += k;
       if (l.owned) {
         takeOwned(l.st, user, id, k);
@@ -544,9 +592,9 @@ function plan(future = null, usage = null, cookWant = null, { mode = state.mode,
     if (!st.r.item || n <= 0) return;
     const units = st.r.qty * n;
     const v = sales.value(st.r.item, units, true);
-    st.vendor += v.vendor; st.ah += v.ah; st.onAh += v.onAh;
+    st.vendor += v.vendor; st.ah += v.ah; st.onAh += v.onAh; st.de += v.de; st.deGold += v.deGold;
     resaleVendor += v.vendor; resaleAh += v.ah;
-    (lots.get(st.r.item) || lots.set(st.r.item, []).get(st.r.item)).push({ st, n: units, vend: v.vendor / units, ah: v.ah / units, onAh: v.onAh / units });
+    (lots.get(st.r.item) || lots.set(st.r.item, []).get(st.r.item)).push({ st, n: units, vend: v.vendor / units, ah: v.ah / units, onAh: v.onAh / units, de: v.de / units, deGold: v.deGold / units });
     if (futureLeft?.has(st.r.item)) futureLeft.set(st.r.item, Math.max(0, futureLeft.get(st.r.item) - units));
   }
   // An intermediate the route needs later is worth what buying it would cost (slightly less).
@@ -560,10 +608,11 @@ function plan(future = null, usage = null, cookWant = null, { mode = state.mode,
   function credit(r, cost, n) {
     let back = 0;
     if (r.item && sell !== "none") {
-      const v = sales.value(r.item, r.qty * n, false);
-      back = sell === "ah" && v.onAh > 0 ? v.ah / n : Math.min(v.vendor / n, cost * 0.75);
+      const v = sales.value(r.item, r.qty * n, false, deScore);
+      back = sell === "ah" && v.onAh + v.de > 0 ? v.ah / n : Math.min(v.vendor / n, cost * 0.75);
       // "quick": gold that comes back later is worth less; QUICK_SLOW of the AH sale per day it takes to sell
       if (quick && v.onAh > 0) back -= v.onAh * v.unit * QUICK_SLOW * v.days / n;
+      if (quick && v.de > 0) back -= Math.min(v.deGold, v.deWait * QUICK_SLOW) / n;
       // "budget": material cost leads, sales count only BUDGET_CREDIT
       if (budget) back *= BUDGET_CREDIT;
     }
@@ -796,7 +845,7 @@ function plan(future = null, usage = null, cookWant = null, { mode = state.mode,
     }
     if (!last || last.r !== r || rankBreak) {
       settle(last);
-      last = { r, from: s, to: s, crafts: 0, cost: 0, exp: 0, vendor: 0, ah: 0, onAh: 0, pattern: learned.get(r.id), kept: 0, used: new Map(), toolsGot: [], once: 0, patPaid: 0 };
+      last = { r, from: s, to: s, crafts: 0, cost: 0, exp: 0, vendor: 0, ah: 0, onAh: 0, de: 0, deGold: 0, pattern: learned.get(r.id), kept: 0, used: new Map(), toolsGot: [], once: 0, patPaid: 0 };
       steps.push(last);
     }
     last.toolsGot.push(...got);
@@ -853,10 +902,15 @@ function plan(future = null, usage = null, cookWant = null, { mode = state.mode,
   for (const f of feesLeft) { cash += f.fee; peak = Math.max(peak, cash); }
   const sellList = [...sales.made.entries()].filter(([, m]) => m > 0).map(([id, made]) => {
     const n = sales.sold.get(id) || 0, unit = sales.ahUnit(id), vend = ITEMS[id]?.s || 0;
-    return { id, made, n, unit, list: sales.listAt(id), vend, stat: sales.stat(id), value: n * (unit || 0) + (made - n) * vend };
+    const d = sales.deMade.get(id), de = Math.round(d?.n || 0), deGold = de ? d.gold : 0;
+    return { id, made, n, de, deGold, unit, list: sales.listAt(id), vend, stat: sales.stat(id), value: n * (unit || 0) + deGold + (made - n - de) * vend };
   }).sort((a, b) => b.value - a.value);
+  // what the disenchanted crafts turn into on average, and how much of it the AH takes
+  const matList = [...sales.mats.entries()].filter(([, q]) => q >= 0.05).map(([id, qty]) => ({ id, qty, n: Math.min(qty, Math.max(0, sales.cap(id) - (sales.sold.get(id) || 0))), unit: sales.ahUnit(id), list: sales.listAt(id), stat: sales.stat(id) }))
+    .sort((a, b) => b.n * (b.unit || 0) - a.n * (a.unit || 0));
+  const deGold = sellList.reduce((a, e) => a + e.deGold, 0);
   // AH sales (within the selling time) and what is vendored, over everything the route sells
-  const ahIncome = sellList.reduce((a, e) => a + e.n * (e.unit || 0), 0), vendorRest = sellList.reduce((a, e) => a + (e.made - e.n) * e.vend, 0);
+  const ahIncome = sellList.reduce((a, e) => a + e.n * (e.unit || 0), 0) + deGold, vendorRest = sellList.reduce((a, e) => a + (e.made - e.n - e.de) * e.vend, 0);
   const capped = state.prof === FISHING ? null : !stuck && end < Math.min(300, state.to) ? end : null; // character level stops the route
   const feeOf = name => rankFees.find(f => f.name === name);
   // Fishing + Cooking: cooking steps that buy their reagents where a fish recipe would also give skill-ups:
@@ -878,7 +932,7 @@ function plan(future = null, usage = null, cookWant = null, { mode = state.mode,
       }
     }
   }
-  return { fish, fishWant, merge: mergeOut, steps, shopping: [...shopping.values()], patterns, total, peak: fish ? total : peak, resaleVendor, resaleAh, ownedVend, ownedAh, ahIncome, vendorRest, rate: sales.rate, sell, stuck, capped, rankFees, feeOf, book, sellList, salesInfo: sales.info, stat: sales.stat, trend: sales.trend, supplyDays: sales.supplyDays, demand,
+  return { fish, fishWant, merge: mergeOut, steps, shopping: [...shopping.values()], patterns, total, peak: fish ? total : peak, resaleVendor, resaleAh, ownedVend, ownedAh, ahIncome, vendorRest, matList, deGold, ahUnit: sales.ahUnit, rate: sales.rate, sell, stuck, capped, rankFees, feeOf, book, sellList, salesInfo: sales.info, stat: sales.stat, trend: sales.trend, supplyDays: sales.supplyDays, demand,
     usage: steps.reduce((m, st) => m.set(st.r.id, (m.get(st.r.id) || 0) + (st.to - st.from)), new Map()) };
 }
 
@@ -892,9 +946,10 @@ function sellInfo(st, p) {
   if (!st.r.item) return null;
   const ahBetter = st.ah > st.vendor;
   const made = st.r.qty * st.crafts, rate = p.stat(st.r.item).perDay;
-  const note = !p.salesInfo.ok ? (st.onAh ? `${st.onAh}/${made} on AH · guess from listings${st.ah > st.cost ? ' · <span class="profit">profit</span>' : ""}` : "not listed")
+  const de = Math.round(st.de || 0);
+  const note = (de ? `${de}/${made} disenchanted · ` : "") + (!p.salesInfo.ok ? (st.onAh ? `${st.onAh}/${made} on AH · guess from listings${st.ah > st.cost ? ' · <span class="profit">profit</span>' : ""}` : "not listed")
     : st.onAh ? `${st.onAh}/${made} on AH · ~${perDay(rate)}/day off the AH${st.ah > st.cost ? ' · <span class="profit">profit</span>' : ""}`
-    : rate > 0 ? `~${perDay(rate)}/day off the AH, not above vendor` : "none sold";
+    : rate > 0 ? `~${perDay(rate)}/day off the AH${de ? "" : ", not above vendor"}` : "none sold");
   const tr = p.trend(st.r.item);
   const falling = tr && tr.perDay < -0.03 ? ` · price falling ${trendLabel(tr, true)}, priced for when you'd sell` : "";
   return { ahBetter, vendorBetter: !ahBetter && st.vendor > 0, note: note + falling, speed: state.mode === "quick" ? sellSpeed(st, p) : "" };
@@ -902,11 +957,27 @@ function sellInfo(st, p) {
 // "Fast AH sales": how long the step's AH units take to sell at your share of what the AH takes a day
 const sellHours = (n, rate) => { const h = n / rate * 24; return h < 1 ? "under an hour" : `~${Math.round(h)} h`; };
 function sellSpeed(st, p) {
-  const forSale = Math.round(st.r.qty * st.crafts - st.kept), onAh = Math.round(st.onAh), rate = p.rate(st.r.item);
+  const forSale = Math.round(st.r.qty * st.crafts - st.kept), onAh = Math.round(st.onAh), rate = p.rate(st.r.item), de = Math.round(st.de || 0);
   if (forSale <= 0) return "";
+  if (!onAh && de) return de < forSale ? `vendor the other ${forSale - de}` : "";
   if (!onAh) return "vendor it: the AH won't take it within a day";
   const when = rate ? ` in ${sellHours(onAh, rate)}` : " (guess from listings)";
+  if (de) return `${onAh} sell on the AH${when}${forSale - de - onAh > 0 ? `, vendor the other ${forSale - de - onAh}` : ""}`;
   return onAh < forSale ? `${onAh} of ${forSale} sell on the AH${when}, vendor the rest` : `sells on the AH${when}`;
+}
+// Steps whose crafts pay more disenchanted: the row says how many, the details what comes out and what each way pays.
+const deShown = (st, p) => p.sell === "ah" && Math.round(st.de || 0) > 0;
+function deAct(st) {
+  const n = Math.round(st.de), all = n >= Math.round(st.r.qty * st.crafts - st.kept);
+  return `<span class="act-keep">Disenchant ${all ? (n === 1 ? "it" : `all ${n}`) : `${n} of them`} for ${REC.disenchant[ITEMS[st.r.item].de].slice(0, 2).map(([m]) => esc(ITEMS[m]?.n || m)).join(" / ")}</span>`;
+}
+const deText = id => REC.disenchant[ITEMS[id].de].map(([m, pct, lo, hi]) => `${pct}% ${lo === hi ? lo : `${lo}–${hi}`} × ${wh(m, ITEMS[m]?.n || m)}`).join(", ");
+function deFact(st, p) {
+  const id = st.r.item, it = ITEMS[id], ah = p.ahUnit(id), onAh = Math.round(st.onAh);
+  const vend = it.s ? `${gold(it.s)} at a vendor` : "no vendor price";
+  const than = onAh ? `the AH should take only ${onAh} (${gold(ah)} each); the rest would get ${vend}` : `instead of ${ah != null ? `${gold(ah)} on the AH` : "no AH price"}, ${vend}`;
+  return `<div class="better"><span class="k">Disenchant (est.)</span><span>${gold(st.deGold / st.de)} each on average</span>
+    <small>${deText(id)}</small><small>${than}${it.bop ? " · binds to you, so this character must disenchant it" : ""}</small></div>`;
 }
 // "Alternative" fact in a step's details: the runner-up recipe and what using it would change.
 function altFact(st) {
@@ -936,6 +1007,9 @@ function learnTag(st) {
 function gateText(st) {
   const r = st.r;
   if (r.spec) return { short: `${specName(r.spec)} only`.toUpperCase(), long: `Needs the ${specName(r.spec)} specialization, learned from a quest chain` };
+  if (r.teach) return { short: "SPECIAL TRAINER", long: `Ordinary trainers don't teach it: ${teachText(r)}` };
+  const rep = r.source !== "item" ? null : st.pattern?.how === "vendor" ? r.src.rep : st.pattern?.how === "ah" ? ITEMS[st.pattern.id]?.rep : null;
+  if (rep) return { short: `${rep[0]} ${rep[1]}`.toUpperCase(), long: `The pattern needs ${repText(rep)}` };
   if (r.source === "item" && st.pattern?.how === "quest") return { short: "QUEST", long: `The pattern is a reward from the quest "${r.src.quest}"` };
   return null;
 }
@@ -946,14 +1020,17 @@ function stationTag(n) {
 function patTag(st) {
   const r = st.r;
   if (r.source !== "item" || st.pattern?.how === "quest") return "";
-  const price = st.patPaid ? "pattern " + gold(st.patPaid) : st.pattern?.unknown ? "pattern: price unknown" : st.pattern?.how === "quest" ? "pattern: quest" : st.pattern?.how === "owned" ? "pattern: in your bags" : st.pattern?.cost ? "pattern: bought earlier" : "pattern";
+  const price = st.patPaid ? "pattern " + gold(st.patPaid) : st.pattern?.unknown ? "pattern: price unknown" : st.pattern?.how === "quest" ? "pattern: quest" : st.pattern?.how === "owned" ? "pattern: in your bags" : st.pattern?.how === "all" ? "pattern: you have it" : st.pattern?.cost ? "pattern: bought earlier" : "pattern";
   const lim = st.pattern?.how === "vendor" && st.patPaid ? stockNote(ITEMS[patItem(r)]) : "";
   return ` <span class="tag pat" title="${esc(patternText(r, st.pattern).replace(/<[^>]+>/g, ""))}">${price}</span>${lim ? ` <span class="tag gate" title="${esc(lim)} (Classic vendor data)">limited stock</span>` : ""}`;
 }
+// Recipes only one NPC per faction teaches (recipe.teach, TEACHERS in scripts/client-extras.mjs).
+const teachText = r => (t => `${t.npc} (${t.at}) does, after the quest ${t.quest}`)(r.teach[state.faction]);
 function learnText(st) {
   const r = st.r, at = r.learn;
   if (r.source === "auto") return "Known from the start (every character has it)";
   if (r.spec && r.source === "trainer") return `From a ${esc(specName(r.spec))} trainer at skill ${at}: you need the ${esc(specName(r.spec))} specialization (a quest chain) first${r.train ? `, costs ${gold(r.train)}` : ""}`;
+  if (r.teach) return `At skill ${at}${r.train ? ` for ${gold(r.train)}` : ""}, but not from ordinary trainers: ${esc(teachText(r))}`;
   if (r.source === "trainer") return `From your ${esc(r.prof || state.prof)} trainer at skill ${at}${r.train ? `, costs ${gold(r.train)}` : ", fee not in our data"}${st.patPaid ? " (paid on this step)" : r.train ? " (learned on an earlier step)" : ""}`;
   if (r.source === "item") return `${patternText(r, st.pattern)}; usable from skill ${at}`;
   return `Learn at skill ${at}`;
@@ -1032,7 +1109,7 @@ function patternRows(list) {
     const where = pc.how === "ah" ? "AH" : `${esc(r.src?.npc || "vendor")}${r.src?.faction && r.src.faction !== "Both" ? ` (${esc(r.src.faction)})` : ""}`;
     return `<tr class="pattern-row"><td>${name}<small>pattern, needed at skill ${at}</small></td>
       <td class="num">${pc.how === "ah" ? 1 : ""}</td><td class="num">${pc.how === "ah" ? gold(pc.cost) : ""}</td>
-      <td class="num">${pc.how === "vendor" ? `1<small>${where}</small>${(n => n ? `<small class="neg">${n}</small>` : "")(stockNote(ITEMS[patItem(r)]))}` : ""}</td><td class="num">${gold(pc.cost)}</td>
+      <td class="num">${pc.how === "vendor" ? `1<small>${where}</small>${r.src?.rep ? `<small class="neg">needs ${esc(repText(r.src.rep))}</small>` : ""}${(n => n ? `<small class="neg">${n}</small>` : "")(stockNote(ITEMS[patItem(r)]))}` : ""}</td><td class="num">${gold(pc.cost)}</td>
       <td class="num">${pc.how === "ah" ? "cheapest listing" : `<span class="muted">vendor</span>`}</td></tr>`;
   }).join("");
 }
@@ -1042,7 +1119,7 @@ function shopExport(shop, listName, patterns = [], books = []) {
   const pats = patterns.filter(x => x.pc.how === "ah" && name(x.pc.id));
   const auc = aucList(listName, [...pats.map(x => [name(x.pc.id), 1]), ...ah.map(e => [name(e.id), e.ah, ITEMS[e.id].rnd])]);
   const lines = [
-    ...patterns.map(x => `1x ${name(x.pc.how === "ah" ? x.pc.id : x.r.recipeItems?.[0]) || "Pattern: " + x.r.name} (${x.pc.how === "ah" ? "AH" : "vendor: " + (x.r.src?.npc || "?") + (stockNote(ITEMS[patItem(x.r)]) ? ", " + stockNote(ITEMS[patItem(x.r)]) : "")})`),
+    ...patterns.map(x => `1x ${name(x.pc.how === "ah" ? x.pc.id : x.r.recipeItems?.[0]) || "Pattern: " + x.r.name} (${x.pc.how === "ah" ? "AH" : "vendor: " + (x.r.src?.npc || "?") + (x.r.src?.rep ? ", needs " + repText(x.r.src.rep) : "") + (stockNote(ITEMS[patItem(x.r)]) ? ", " + stockNote(ITEMS[patItem(x.r)]) : "")})`),
     ...books.map(b => `1x ${b.n} (vendor: ${b[state.faction]})`),
     ...ah.map(e => `${e.ah}x ${name(e.id)} (pay up to ${goldText(e.top)})`),
     ...shop.filter(e => e.vendor > 0).map(e => `${e.vendor}x ${name(e.id) || "item " + e.id} (vendor)`),
@@ -1082,24 +1159,40 @@ function render() {
   $("#stations").innerHTML = stations.map(n => `<label class="chk"><input type="checkbox" data-station="${esc(n)}" ${state.stationsOff.has(n) ? "" : "checked"}> ${esc(n)}</label>`).join("");
 
   const t0 = performance.now();
-  const p1 = plan();
-  const p = plan(p1.demand, p1.usage, p1.fishWant, { merge: p1.merge }); // second pass knows which intermediates the route needs later and how long each recipe is used
+  const netOf = x => x.sell === "ah" ? x.resaleAh - x.total - x.ownedAh : x.sell === "vendor" ? x.resaleVendor - x.total - x.ownedVend : -x.total - x.ownedVend;
+  const twoPass = o => { const a = plan(null, null, null, o); return plan(a.demand, a.usage, a.fishWant, { ...o, merge: a.merge }); };
+  // The route picks recipes point by point, so counting disenchanting there can end up slightly worse overall. When it
+  // disenchants, also plan the route that ignores it while picking recipes and the one that disenchants nothing, and keep the
+  // one that gets further, then nets more. deGain = what disenchanting adds; under DE_MIN_GAIN the route goes without.
+  let firstMs = null; // how long the first two passes took: compare() is skipped on slow machines
+  const reachOf = x => x.stuck ? x.stuck.s : 999;
+  const bestPlan = o => {
+    const a = twoPass(o); firstMs ??= performance.now() - t0;
+    if (a.sell !== "ah" || a.deGold < 1) return a;
+    let best = { x: a, keep: [BAGS, BOOK0] };
+    const b = twoPass({ ...o, deScore: false });
+    if (reachOf(b) > reachOf(a) || reachOf(b) === reachOf(a) && netOf(b) > netOf(a)) best = { x: b, keep: [BAGS, BOOK0] };
+    const off = twoPass({ ...o, de: false }), gain = netOf(best.x) - netOf(off);
+    if (reachOf(off) > reachOf(best.x) || reachOf(off) === reachOf(best.x) && gain < DE_MIN_GAIN) return off;
+    [BAGS, BOOK0] = best.keep;
+    best.x.deGain = reachOf(off) === reachOf(best.x) ? gain : null;
+    return best.x;
+  };
+  const p = bestPlan({}); // second pass knows which intermediates the route needs later and how long each recipe is used
   const fishOnly = state.prof === FISHING, combined = state.prof === FISH_COOK;
   // "Fewer, longer steps": what the "Most profit" route would gain over it; "Fast AH sales": what both other
   // modes would gain, selling on the AH over "Time to sell" (two more passes each, skipped when slow)
   const sell = sellMode(), quickMode = state.mode === "quick", token = ++CMP_TOKEN;
-  const netOf = x => x.sell === "ah" ? x.resaleAh - x.total - x.ownedAh : x.sell === "vendor" ? x.resaleVendor - x.total - x.ownedVend : -x.total - x.ownedVend;
   const compare = (mode, since) => {
     if (fishOnly || performance.now() - since > 300) return null; // about 50–150 ms a pass
     const keep = [BAGS, BOOK0]; // render reads both from the route it shows
-    const q1 = plan(null, null, null, { mode, sell });
-    const q = plan(q1.demand, q1.usage, q1.fishWant, { mode, sell, merge: q1.merge });
+    const q = bestPlan({ mode, sell });
     [BAGS, BOOK0] = keep;
     return { extra: netOf(q) - netOf(p), steps: q.steps.length, peak: q.peak };
   };
-  const vsProfit = state.mode === "afk" ? compare("profit", t0) : null;
+  const vsProfit = state.mode === "afk" ? compare("profit", performance.now() - firstMs) : null;
   // "Least gold": what the default route would need to start and net, for the "Gold to start" cell
-  const budgetMode = state.mode === "budget", vsAfk = budgetMode ? compare("afk", t0) : null;
+  const budgetMode = state.mode === "budget", vsAfk = budgetMode ? compare("afk", performance.now() - firstMs) : null;
   // "Fast AH sales" compares with both other modes (four passes) after the page has drawn the route
   if (quickMode && !fishOnly) setTimeout(() => {
     if (token !== CMP_TOKEN) return; // settings changed since
@@ -1120,6 +1213,10 @@ function render() {
   $("#sellmode").disabled = $("#wait").disabled = quickMode;
   $("#sellmode").value = sell; $("#wait").value = quickMode ? "1" : String(state.wait);
   $("#quickHint").hidden = !quickMode;
+  // "Disenchant crafts": only for professions that make something to disenchant, and when the plan sells on the AH
+  $("#deCtl").hidden = $("#deHint").hidden = fishOnly || sell !== "ah" || !prof.recipes.some(r => ITEMS[r.item]?.de);
+  $("#de").querySelector('[value="alt"]').hidden = prof.name === "Enchanting";
+  $("#de").value = deMode();
   // "Least gold" weighs gold only, but the time box stays editable: the value is kept for the other routes
   // The answer for the chosen selling mode is the big number; the other totals sit beside it.
   const sums = {
@@ -1133,6 +1230,7 @@ function render() {
   const thin = (p.sellList || []).filter(e => e.n && listed(BOOK0, e.id) <= THIN_MARKET);
   const thinGold = thin.reduce((t, e) => t + e.n * (e.unit || 0), 0);
   if (sell === "ah" && thinGold >= 0.2 * Math.max(1, p.resaleAh)) sums.ah.sub += `<span class="neg"> · ${gold(thinGold)} of it from ${thin.length === 1 ? esc(ITEMS[thin[0].id]?.n || "one item") : thin.length + " items"} with ${THIN_MARKET} or fewer listed: the price may not hold</span>`;
+  if (p.deGold >= 1) sums.ah.sub += ` · ${p.deGain != null ? `disenchanting adds ${gold(p.deGain)}` : "with disenchanting"}${deMode() === "alt" ? " (needs an alt or friend with Enchanting; change it under More options)" : ""}`;
   const main = sums[sell] || sums.none;
   const rest = ["none", "vendor", "ah"].filter(k => sums[k] !== main).map(k => sums[k]);
   $("#summary").innerHTML = `
@@ -1181,6 +1279,9 @@ function render() {
   $("#stepsTable").classList.toggle("with-vendor", showVend);
   const cols = showVend ? 6 : 5;
   const trained = new Set();
+  // Special trainers want a quest first: say so one step ahead, so nobody gets stuck at the skill itself.
+  const teachAt = new Map(), taught = new Set();
+  p.steps.forEach((st, i) => { if (st.r.teach && !taught.size) { taught.add(st.r.id); teachAt.set(p.steps[Math.max(0, i - 1)], st); } });
   $("#steps").innerHTML = p.steps.map(st => {
     const r = st.r, key = `${r.id}@${st.from}`, open = OPEN_STEPS.has(key);
     // "Train the next rank" row before the first step past each rank cap
@@ -1191,6 +1292,9 @@ function render() {
       train += `<tr class="train"><td class="num rng">${k.cap}</td><td class="c-craft" colspan="${cols - 1}"><b>Train ${k.name} ${esc(prof.name)}</b> before skill ${k.cap}
         <span class="meta">needs skill ${k.skill}${rankLevel(prof.name, k) ? ` and level ${rankLevel(prof.name, k)}` : ", any level"} · ${esc(trainerFor(prof.name, k.name))}${(f => !f ? "" : f.book ? ` · costs ${gold(f.fee)}` : f.fee ? ` · fee ${gold(f.fee)}` : " · quest: its items and time are not in the costs")(p.feeOf(k.name))}</span></td></tr>`;
     }
+    const next = teachAt.get(st);
+    if (next) train += `<tr class="train"><td class="num rng">${next.from}</td><td class="c-craft" colspan="${cols - 1}"><b>Do the quest for ${esc(next.r.name)}</b> before skill ${next.from}
+        <span class="meta">${esc((t => `${t.quest}. Then ${t.npc}, ${t.at}, teaches it; ordinary trainers don't`)(next.r.teach[state.faction]))}</span></td></tr>`;
     const reag = r.reagents.map(([id, q]) => { const x = st.paid?.get(id); return `${q} × ${wh(id, ITEMS[id]?.n || id)}${x?.n ? ` <span class="each">${gold(Math.round(x.g / x.n))}</span>` : ""}`; }).join(", ");
     const pattern = r.source === "item" ? patternText(r, st.pattern) : "";
     // tools: what this step needs, and which ones the route gets right here (first time they're needed)
@@ -1209,7 +1313,7 @@ function render() {
     let html = train + `<tr class="row${open ? " open" : ""}" data-key="${key}" tabindex="0" aria-expanded="${open}">
       <td class="num rng">${st.from}–${st.to}</td>
       <td class="c-craft"><b>${st.crafts} × ${name}</b>${learnTag(st)}${(freshSt.get(st) || []).map(stationTag).join("")}${(g => g ? `<div class="meta gate-note">${esc(g.long)}</div>` : "")(gateText(st))}<div class="meta">${reag}${toolsNeed.length ? ` · needs ${toolsNeed.map(esc).join(", ")}` : ""}</div>${
-        toolsGot.length || kept ? `<div class="meta step-act">${[toolsGot.length ? `<span class="act-tool">First: ${toolsGot.join(", ")}</span>` : "", kept ? `<span class="act-keep">Keep ${kept} for later steps</span>` : ""].filter(Boolean).join(" · ")}</div>` : ""}${used.length || fromBags ? `<div class="meta">${[fromBags ? "uses your bags" : "", used.length ? "uses earlier crafts" : ""].filter(Boolean).join(" · ")}</div>` : ""}${s?.speed ? `<div class="meta">${s.speed}</div>` : ""}</td>
+        toolsGot.length || kept || deShown(st, p) ? `<div class="meta step-act">${[toolsGot.length ? `<span class="act-tool">First: ${toolsGot.join(", ")}</span>` : "", kept ? `<span class="act-keep">Keep ${kept} for later steps</span>` : "", deShown(st, p) ? deAct(st) : ""].filter(Boolean).join(" · ")}</div>` : ""}${used.length || fromBags ? `<div class="meta">${[fromBags ? "uses your bags" : "", used.length ? "uses earlier crafts" : ""].filter(Boolean).join(" · ")}</div>` : ""}${s?.speed ? `<div class="meta">${s.speed}</div>` : ""}</td>
       <td class="num c-cost" data-label="Cost">${gold(st.cost)}${st.once ? `<small>incl. ${[st.patPaid ? (r.source === "trainer" ? "training " : "pattern ") + gold(st.patPaid) : "", st.once - st.patPaid > 0 ? "tools " + gold(st.once - st.patPaid) : ""].filter(Boolean).join(", ")}</small>` : ""}</td>
       ${vend}${ret}
       <td class="num c-x"><button class="x" data-ex="${r.id}" title="Exclude this recipe and re-plan" aria-label="Exclude ${esc(r.name)} and re-plan">✕</button></td>
@@ -1226,6 +1330,7 @@ function render() {
         ${used.length || fromBags ? `<div><span class="k">Uses what you have</span><span>${[fromBags.replace(/<[^>]+>/g, "").trim(), used.length ? `${used.join(", ")} from earlier steps` : ""].filter(Boolean).join("; ")}</span><small>not bought again</small></div>` : ""}
         ${stepStations(st).map(n => `<div><span class="k">Crafting station</span><span>${esc(n)}${stationParts(st, n).length ? ` (to make ${stationParts(st, n).map(esc).join(", ")})` : ""}</span><small>${esc(stationWhere(n))}</small></div>`).join("")}
         ${toolsNeed.length ? `<div><span class="k">Tools</span><span>${toolsNeed.map(esc).join(", ")}</span><small>bought or made once, the first time a step needs them</small></div>` : ""}
+        ${deShown(st, p) ? deFact(st, p) : ""}
         ${altFact(st)}
         <div><span class="k">Crafts per point</span><span>${(st.crafts / Math.max(1, st.to - st.from)).toFixed(1)}</span><small>${st.crafts} crafts for ${st.to - st.from} points</small></div>
         ${s ? `<div class="${s.vendorBetter ? "better" : ""}"><span class="k">Vendor everything</span><span>${gold(st.vendor)}</span><small>${pl(st.vendor - st.cost - (st.ownVend || 0))}</small></div>
@@ -1243,11 +1348,20 @@ function render() {
     : si.ok ? `Sales measured over the last <b>${Math.round(si.hours)} h</b> of snapshots${si.hours < 48 ? " — still a short window, so treat daily rates as rough" : ""}.`
     : `<b>Not enough sales history yet</b> (${si.hours.toFixed(1)} of ${MIN_HOURS} h). Until then AH sales use the old guess: up to a quarter of what is listed now, at the cheapest listing. Measured sales per day take over automatically.`);
   const n0 = x => x.toLocaleString("en-GB");
+  // disenchanted crafts get a column, and the materials they give get their own rows (only when the plan disenchants something)
+  const withDe = p.sell === "ah" && p.sellList.some(e => e.de), mat = x => x < 1 ? "under 1" : "~" + n0(Math.round(x));
+  $("#deHead").hidden = !withDe;
+  const matRows = !withDe ? "" : `<tr><td colspan="9"><b>What disenchanting gives, on average</b><small>sell these on the AH; their value is already in the crafts above</small></td></tr>` + p.matList.map(e => `<tr><td>${wh(e.id, ITEMS[e.id]?.n || e.id)}</td><td class="num">${mat(e.qty)}</td>
+          <td class="num">${si.ok ? perDay(e.stat.perDay) : '<span class="muted">collecting</span>'}<small>${n0(listed(BOOK0, e.id))} listed</small></td>
+          <td class="num${e.n ? " better" : ""}">${e.n ? mat(e.n) : "0"}</td><td class="num${e.n ? " better" : ""}">${e.n && e.list != null ? gold(e.list) : '<span class="muted">—</span>'}</td>
+          <td class="num">${e.unit == null ? "—" : gold(e.unit)}${trendLabel(p.trend(e.id), true)}</td><td></td>
+          <td class="num">${e.qty - e.n >= 1 ? `${mat(e.qty - e.n)}<small>more than the AH takes: keep or sell later</small>` : ""}</td>
+          <td class="num"><span class="muted">${gold(e.n * (e.unit || 0))}</span></td></tr>`).join("");
   $("#sell").innerHTML = p.sellList.length
     ? p.sellList.map(e => {
         // "Vendoring crafts" / "Ignoring sales": the plan vendors everything, so nothing goes on the AH here
         // an item with no vendor price can only go on the AH, whatever the plan's selling mode
-        const ahPlan = p.sell === "ah" || !e.vend, n = ahPlan ? e.n : 0;
+        const ahPlan = p.sell === "ah" || !e.vend, n = ahPlan ? e.n : 0, de = withDe ? e.de : 0;
         const days = n && e.stat.perDay ? n / (e.stat.perDay * SHARE) : 0, rate = p.rate(e.id);
         const low = minPrice(BOOK0, e.id), lone = n && e.list != null && low != null && low < e.list * 0.8;
         return `<tr><td>${wh(e.id, ITEMS[e.id]?.n || e.id)}</td><td class="num">${n0(e.made)}</td>
@@ -1255,9 +1369,10 @@ function render() {
           <td class="num${n ? " better" : ""}">${n0(n)}${n && si.ok ? `<small>${state.mode === "quick" && rate ? sellHours(e.n, rate) : `~${days < 1 ? "<1" : days.toFixed(1)} days`}</small>` : ""}</td>
           <td class="num${n ? " better" : ""}">${n && e.list != null ? gold(e.list) : '<span class="muted">—</span>'}${lone ? `<small>a few cheap listings from ${gold(low)} sell first; post at this price, not under them</small>` : ""}${n && listed(BOOK0, e.id) <= THIN_MARKET ? `<small class="neg">only ${n0(listed(BOOK0, e.id))} listed: the price may not hold</small>` : ""}</td>
           <td class="num">${e.unit == null ? "—" : n ? gold(e.unit) : `<span class="muted">${gold(e.unit)}</span><small>AH would pay</small>`}${trendLabel(p.trend(e.id), true)}${e.stat.avg != null ? `<small>sold avg ${gold(Math.round(e.stat.avg))}</small>` : ""}${si.ok && p.supplyDays(e.id) > CROWD_DAYS ? `<small class="neg">${p.supplyDays(e.id) === Infinity ? "nothing sold" : Math.round(p.supplyDays(e.id)) + " days of supply listed"}</small>` : ""}</td>
-          <td class="num${e.made - n ? " better" : ""}">${n0(e.made - n)}<small>${e.vend ? `${gold(e.vend)} each` : "no vendor price"}</small></td>
+          ${withDe ? `<td class="num${de ? " better" : ""}">${de ? `${n0(de)}<small>${gold(e.deGold / de)} each</small>` : "0"}</td>` : ""}
+          <td class="num${e.made - n - de ? " better" : ""}">${n0(e.made - n - de)}<small>${e.vend ? `${gold(e.vend)} each` : "no vendor price"}</small></td>
           <td class="num">${p.sell === "none" ? `<span class="muted">${gold(ahPlan ? e.value : e.made * e.vend)}</span><small>not counted</small>` : gold(ahPlan ? e.value : e.made * e.vend)}</td></tr>`;
-      }).join("")
+      }).join("") + matRows
     : `<tr><td colspan="8" class="empty">This route makes nothing that can be sold.</td></tr>`;
 
   const shop = p.shopping.filter(e => e.ah || e.vendor).sort((a, b) => (b.ah + b.vendor) - (a.ah + a.vendor));
@@ -1297,6 +1412,7 @@ function bind() {
   $("#level").oninput = e => set("level", Math.max(1, Math.min(60, Number(e.target.value) || 60)));
   $("#mode").onchange = e => set("mode", e.target.value);
   $("#sellmode").onchange = e => set("sell", e.target.value);
+  $("#de").onchange = e => set("de", e.target.value);
   $("#wait").onchange = e => set("wait", Number(e.target.value));
   $("#mining").onchange = e => set("mining", e.target.checked);
   $("#ffrom").oninput = e => set("ffrom", Math.max(1, Math.min(299, Number(e.target.value) || 1)));
@@ -1424,7 +1540,7 @@ function ownedHashPart() {
 }
 function planHash() {
   const q = new URLSearchParams({ p: state.prof, from: state.from, to: state.to, sell: state.sell, pat: state.patterns, f: state.faction,
-    lvl: state.level, t: state.time, wait: state.wait, m: state.mode, mine: +state.mining, bw: +state.neutral, ot: state.otOn ? state.otPts : 0, mk: +state.makeOwn });
+    lvl: state.level, t: state.time, wait: state.wait, m: state.mode, mine: +state.mining, bw: +state.neutral, ot: state.otOn ? state.otPts : 0, de: state.de, mk: +state.makeOwn });
   if (fishMode()) { q.set("ff", state.ffrom); q.set("ft", state.fto); q.set("pole", state.pole); q.set("cast", state.castSec); q.set("hv", state.hourValue); q.set("cook", +state.cookCatch); q.set("lm", luremaster()); }
   if (state.excluded.size) q.set("ex", [...state.excluded].join("."));
   if (state.spec[state.prof]) q.set("sp", state.spec[state.prof]);
@@ -1454,7 +1570,7 @@ function applyHash() {
   put("faction", pick("f", ["alliance", "horde"]), "faction");
   put("level", num("lvl", 1, 60)); put("time", num("t", 0, 1e6, false)); put("makeOwn", bool("mk"));
   const w = num("wait", 1, 7); put("wait", [1, 3, 7].includes(w) ? w : null);
-  put("mode", pick("m", ["afk", "profit", "quick", "budget"])); put("mining", bool("mine")); put("neutral", bool("bw"), "neutral");
+  put("mode", pick("m", ["afk", "profit", "quick", "budget"])); put("mining", bool("mine")); put("de", pick("de", ["alt", "self", "off"])); put("neutral", bool("bw"), "neutral");
   const ot = num("ot", 0, 5); if (ot != null) { put("otOn", ot > 0); if (ot > 0) put("otPts", ot); }
   put("ffrom", num("ff", 1, 299)); put("fto", num("ft", 2, 300));
   const pole = num("pole", 0, 35); put("pole", POLES.includes(pole) ? pole : null);

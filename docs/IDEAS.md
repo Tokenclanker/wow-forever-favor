@@ -309,6 +309,7 @@ See Top 5 #5.
 - **Problem:** Enchanters buy cheap BoE greens and disenchant them. The question is which listings
   are worth more as dust, essence and shards than their price.
 - **Data:**
+  - the outcome table is in `data/recipes.json` `disenchant` (`disenchantLoot()` in `scripts/client-extras.mjs`), used by the leveling planner;
   - item level and quality come from the item API or nexus data;
   - the DE outcome table is the well-known Classic table, typed in once;
   - green listings are non-commodities in the per-house auctions file, already downloaded each run.
@@ -412,7 +413,7 @@ Each of these changes a calculation. Most need one in-game check.
 
 1. **Do filled Waylaid Crates give reputation?** Guides disagree. This affects #5 and the Favor
    page.
-2. **Writ daily limit:** once per writ, or once per rank? This affects #3 and #5.
+2. **Writ limit:** settled, each writ is one-time per character since December 8, 2026. Ideas below that count on daily writs are out of date.
 3. **Favor vendor list:** recipe names, Favor costs and reputation gates, from the vendor window.
 4. **Legacy perk values at launch** (Working Overtime, Bartering, Diplomat, Master Chef, Bountiful
    Harvest), and whether skill-up bonuses add or multiply.

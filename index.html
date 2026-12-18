@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&display=swap">
 <link rel="stylesheet" href="style.css?v=cc9eb510">
 <!-- stamp: written by scripts/stamp.mjs, don't edit -->
-<script type="importmap">{"imports":{"./app.js":"./app.js?v=85f71faa","./common.js":"./common.js?v=6b6afe1f","./craft.js":"./craft.js?v=c4b2f123","./darkmoon.js":"./darkmoon.js?v=23c468b9","./data/crates.js":"./data/crates.js?v=752bfb40","./data/fishing.json":"./data/fishing.json?v=ec93b57b","./data/recipes.json":"./data/recipes.json?v=24ea0f26","./data/writ-turnins.json":"./data/writ-turnins.json?v=ff05c5f6","./data/writs.js":"./data/writs.js?v=82112508","./favor-cost.js":"./favor-cost.js?v=f41cb8e4","./fishing.js":"./fishing.js?v=c3dfe21c","./fork-barter.js":"./fork-barter.js?v=df12b184","./fork-camp.js":"./fork-camp.js?v=a114d182","./fork-favor.js":"./fork-favor.js?v=295a4d3d","./fork-fish.js":"./fork-fish.js?v=707dfb13","./fork-money.js":"./fork-money.js?v=c77e060b","./fork-writ-gold.js":"./fork-writ-gold.js?v=64b222e9","./fork-writs.js":"./fork-writs.js?v=7c8660f2","./fork.js":"./fork.js?v=cda200e5","./leveling.js":"./leveling.js?v=5daee0be","./money.js":"./money.js?v=f49b5a91","./writ-route.js":"./writ-route.js?v=1f094882","./writs.js":"./writs.js?v=7f9b01a8"}}</script>
+<script type="importmap">{"imports":{"./app.js":"./app.js?v=85f71faa","./common.js":"./common.js?v=e6b46a9e","./craft.js":"./craft.js?v=c4b2f123","./darkmoon.js":"./darkmoon.js?v=23c468b9","./data/crates.js":"./data/crates.js?v=c75f222b","./data/fishing.json":"./data/fishing.json?v=e36216b2","./data/recipes.json":"./data/recipes.json?v=7fb66cb9","./data/writ-turnins.json":"./data/writ-turnins.json?v=c2bec818","./data/writs.js":"./data/writs.js?v=6490f096","./favor-cost.js":"./favor-cost.js?v=f41cb8e4","./fishing.js":"./fishing.js?v=c3dfe21c","./fork-barter.js":"./fork-barter.js?v=df12b184","./fork-camp.js":"./fork-camp.js?v=a114d182","./fork-favor.js":"./fork-favor.js?v=bbdf0e44","./fork-fish.js":"./fork-fish.js?v=707dfb13","./fork-money.js":"./fork-money.js?v=c77e060b","./fork-writ-gold.js":"./fork-writ-gold.js?v=64b222e9","./fork-writs.js":"./fork-writs.js?v=47bdf537","./fork.js":"./fork.js?v=cda200e5","./leveling.js":"./leveling.js?v=e009c03d","./money.js":"./money.js?v=1895944d","./writ-route.js":"./writ-route.js?v=2c4b1986","./writs.js":"./writs.js?v=878c6351"}}</script>
 <!-- /stamp -->
 <link rel="stylesheet" href="fork-theme.css?v=6ee36b97">
 <script>const whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>
@@ -69,7 +69,7 @@
     </div>
     <p class="hint" id="quickHint" hidden>Fast AH sales always plans for selling on the AH within about a day, a little under the cheapest listing, and vendoring what won't sell by then.</p>
     <details class="more" data-remember="lv-more">
-      <summary>More options <small>level · recipes · Legacy perk · selling · materials · stations</small></summary>
+      <summary>More options <small>level · recipes · Legacy perk · selling · disenchanting · materials · stations</small></summary>
       <div class="opt-group">
         <h3 class="opt-h">Character &amp; recipes</h3>
         <div class="controls">
@@ -78,7 +78,7 @@
             <label for="patterns">Recipes I can use</label>
             <select id="patterns">
               <option value="buyable">Trainer + patterns I can buy (AH, vendor)</option>
-              <option value="quest">Trainer + AH, vendor and quest patterns</option>
+              <option value="quest">Trainer + AH, vendor, quest and reputation patterns</option>
               <option value="vendor">Trainer + vendor patterns only</option>
               <option value="trainer">Trainer only</option>
               <option value="all">Trainer + every pattern (I already own them)</option>
@@ -94,7 +94,7 @@
           </div>
           <div class="ctl ctl-num" id="otPtsCtl"><label for="otPts">Points in it</label><select id="otPts"><option value="1">1 (+4%)</option><option value="2">2 (+8%)</option><option value="3">3 (+12%)</option><option value="4">4 (+16%)</option><option value="5">5 (+20%)</option></select></div>
         </div>
-        <p class="hint" id="specHint" hidden>Specialization recipes (Armorsmith, Gnomish Engineer, Tribal Leatherworking and so on) need a quest chain first, so the route leaves them out until you pick the one you have. Quest-reward patterns are left out too unless you choose "quest patterns" above or someone sells the pattern on the AH. Steps that still need a quest are marked ⚠ in red.</p>
+        <p class="hint" id="specHint" hidden>Specialization recipes (Armorsmith, Gnomish Engineer, Tribal Leatherworking and so on) need a quest chain first, so the route leaves them out until you pick the one you have. Quest-reward and reputation patterns are left out too unless you choose "quest and reputation patterns" above or someone sells the pattern on the AH. Steps that still need a quest or reputation are marked ⚠ in red.</p>
         <p class="hint" id="otHint">Working Overtime adds 4% skill-up chance per point (up to 5 points, +20%), so yellow and green recipes need fewer crafts. Taken as +4 percentage points (a green at 30% becomes 34%); beta guide values, not checked in game. Fishing isn't affected.</p>
       </div>
       <div class="opt-group">
@@ -108,9 +108,18 @@
             <option value="7">7 days</option>
           </select>
         </div>
+        <div class="ctl ctl-wide" id="deCtl" hidden>
+          <label for="de">Disenchant crafts</label>
+          <select id="de" aria-describedby="deHint">
+            <option value="alt">When it pays more: an alt or friend does it</option>
+            <option value="self">When it pays more: this character has Enchanting</option>
+            <option value="off">Never</option>
+          </select>
+        </div>
         <div class="ctl ctl-num"><label for="time">Time per craft (silver)</label><input id="time" type="number" min="0" step="1" value="5" aria-describedby="time-help"></div>
         <div class="ctl"><label for="makeOwn">Materials you can make</label><select id="makeOwn" aria-describedby="time-help"><option value="make">Make them to save gold</option><option value="buy">Buy them to save time</option></select></div>
         </div>
+        <p class="hint" id="deHint" hidden>Green and better weapons and armor can be worth more as dust, essences and shards than on the AH or at a vendor. Crafts that bind when picked up only count when this character has Enchanting.</p>
         <p class="hint" id="time-help">Ranks need character level 10 (past 75), 20 (past 150; Cooking and First Aid: none, it is a book) and 35 (past 225). Time per craft makes the route prefer fewer crafts ("Least gold" ignores it). "Materials you can make": a bolt, cured hide or grinding stone is crafted from its raw material whenever that saves at least 50c (save gold), or bought ready-made unless crafting saves more than your Time per craft (save time).</p>
       </div>
       <div class="opt-group">
@@ -185,7 +194,7 @@
 
   <section class="panel" aria-label="Shopping list" id="shopPanel">
     <div class="panel-head">
-      <div><h2>Shopping list</h2><p>Everything the route buys, patterns first. "Pay up to" is the dearest unit the plan buys; stop there.</p></div>
+      <div><h2>Shopping list</h2><p>Everything the route buys, starting with any patterns. "Pay up to" is the dearest unit the plan buys; stop there.</p></div>
       <div class="export-btns">
         <button type="button" class="chip" id="copyAuc" title="Paste in Auctionator: Shopping tab → Import">Copy for Auctionator</button>
         <button type="button" class="chip" id="copyTxt">Copy as text</button>
@@ -208,7 +217,7 @@
     </div>
     <p class="hint" id="salesnote"></p>
     <div class="table-scroll">
-      <table class="shop sell"><thead><tr><th>Crafted item</th><th class="num">Made</th><th class="num">Off the AH per day</th><th class="num">Put on AH</th><th class="num">List each at</th><th class="num">You get each (−5% cut)</th><th class="num">Vendor</th><th class="num">Value</th></tr></thead><tbody id="sell"></tbody></table>
+      <table class="shop sell"><thead><tr><th>Crafted item</th><th class="num">Made</th><th class="num">Off the AH per day</th><th class="num">Put on AH</th><th class="num">List each at</th><th class="num">You get each (−5% cut)</th><th class="num" id="deHead" hidden>Disenchant</th><th class="num">Vendor</th><th class="num">Value</th></tr></thead><tbody id="sell"></tbody></table>
     </div>
   </section>
 
@@ -218,7 +227,7 @@
     <p>Open a step to see its alternative: the next-cheapest recipe at that point, how much more (or less) it would cost over the same skill points, and a "Use it instead" button that drops the current recipe and re-plans.</p>
     <p>"Route" picks one of four modes. <b>Fewer, longer steps</b> (the default) is for queueing big batches and crafting AFK: it skips slow recipes (over 3 crafts per point) whenever a faster one costs at most twice as much, and picks each new recipe by its average cost over the whole run it can cover before it gets slow, plus a penalty for each extra step, so recipes that stay orange and yellow for many points win. It stays on that recipe until it gets slow unless another one is much cheaper (by about half of what a point costs there) for at least 15 points, merges steps of under 5 points into a neighbour when that costs little, and counts AH sales 10% lower since they're an estimate. That usually gives 9–15 steps for 1–300 instead of 20–30, and the summary shows how much more it costs than the other mode. <b>Most profit</b> switches to whatever recipe is cheapest at every point, even for a few crafts and slow ones. <b>Fast AH sales</b> keeps the fewer, longer steps but plans for getting your gold back within about a day: it always sells on the AH (so "Plan the route for" and "Time to sell" are locked), counts only what the AH takes within a day at your half share, priced 3% under the lower of the cheapest listing and the average sold price, gives you less where more than a day of supply is listed and nothing where it's over 4 days or under 2 sell a day, and vendors the rest. Among similar costs it prefers crafts that sell faster (a sale counts 40% less per day it takes). It usually nets less than the other modes, often about break-even or a small loss, but ties up less gold, each step says how soon its output sells, and the summary shows what the other modes would net selling over your "Time to sell". <b>Least gold</b> keeps the fewer, longer steps but picks recipes by what their materials cost, counting only 70% of what the crafts sell for, so it spends as little as it can and, among recipes that cost about the same, still takes the one that sells best (making an intermediate a later step needs still counts in full, since it saves buying it). "Gold to start" in the summary is the most gold you have out at once if you sell each step's crafts before starting the next; in this mode it also shows what "Fewer, longer steps" would need and how much more it would net. Every mode charges each craft the time value you set (5 silver by default), so the route prefers fewer crafts.</p>
     <p>What you make is kept for later steps when a later recipe needs it (blasting powder for bombs, bolts for tailoring, grinding stones for weapons), like the written guides do: those steps say "keep N for later" and "uses N from earlier steps", and the route plans twice so it knows which reagents are worth making early for skill points. Tools are bought or crafted once, the first time a step needs them: Blacksmith Hammer from a vendor, Arclight Spanner and Gyromatic Micro-Adjustor crafted, and the runed rods every enchant needs.</p>
-    <p>Patterns: the default "Trainer + patterns I can buy" uses patterns listed on the AH or sold by a vendor (vendor prices and NPCs are Classic data). Quest-reward patterns (Imperial Plate plans, Wild Leather patterns and so on) are only used when you choose "quest patterns"; those steps are then marked ⚠ QUEST in red. "All patterns" assumes you have every pattern, including drops and new Forever patterns whose source we don't know yet.</p>
+    <p>Patterns: the default "Trainer + patterns I can buy" uses patterns listed on the AH or sold by a vendor (vendor prices and NPCs are Classic data). Quest-reward patterns (Imperial Plate plans, Wild Leather patterns and so on) are only used when you choose "quest and reputation patterns"; those steps are then marked ⚠ QUEST in red. The same goes for patterns that need reputation (Cenarion Circle, Timbermaw Hold, Thorium Brotherhood, Zandalar Tribe, Argent Dawn): their steps name the faction and standing. Already have such a pattern? List it under "Materials I already have" ("Pattern: Cenarion Herb Bag") and the route can use it. "Every pattern" assumes you have every pattern already, so none of them costs anything (the other faction's only when your AH lists them), including reputation patterns, drops and new Forever patterns whose source we don't know yet.</p>
     <p>Specializations: Armorsmith, Weaponsmith (and the Master Axe-, Hammer- and Swordsmith), Dragonscale, Elemental and Tribal Leatherworking, and Gnomish and Goblin Engineering each come from a quest chain. Their recipes (list from Wowhead Forever) are left out unless you pick that specialization under More options; the steps that use them are marked ⚠ in red.</p>
     <p>The route stops at each rank cap (75, 150, 225) and shows where to train the next rank. Journeyman needs character level 10, Expert level 20 (Cooking and First Aid: no level, their Expert is a book), Artisan level 35, so a lower "Character level" ends the route at the last rank you can train.</p>
     <p>Reagents come from vendors when cheaper, otherwise from the cheapest auction listings still left, or are crafted yourself (bolts, bars, leather…) when that is cheaper. Click ✕ on a step to drop a recipe you don't want; the route is re-planned without it.</p>
@@ -226,6 +235,7 @@
     <p>Materials you already have (under More options) are used before anything is bought. They cost no gold, but the route counts each one at what selling it would pay (AH up to what sells, in AH mode; vendor otherwise), so it doesn't pick a worse recipe just to use them up, and profit subtracts what they would have sold for (using them doesn't make you richer): steps say "uses N from your bags", the shopping list shows "have N" and buys only the rest. Names are matched to the game's item names, ignoring case; lines that match no item are listed under the box.</p>
     <p>"Copy link to this plan" copies a link with your settings in it (profession, skills, selling mode, route mode, recipes, faction, character level, time value, excluded recipes, fishing settings and, when the list is short, your materials). Opening the link shows the same plan, priced with that moment's auction house; the page also keeps its address up to date as you change settings. Crafting stations aren't in the link.</p>
     <p>Trainer fees are included: each trainer recipe's cost is paid once, on the step that first uses it ("incl. training"), and each rank's fee (Journeyman 5s, Expert 50s, Artisan 5g) on its training row. Forever's trainer prices and learn skills come from Wowhead's Forever data. Cooking and First Aid learn Expert from a 1g vendor book (any character level, skill 125) and Artisan from a quest (level 35). Each training row says where to go: the trainers, books and quests come from Wowhead's Forever data, including Forever's own trainers (Dalaran, Felwood, Mount Hyjal, Shen'dralas). Forever's First Aid also makes healing potions, poultices and tourniquets; their manuals (and Strong Anti-Venom's) mostly drop from mobs, which the step names.</p>
+    <p>Disenchanting: when you sell on the AH, each green, blue or epic weapon or armor you craft is also priced as what it disenchants into, on average: for example a green armor of item level 16–20 gives 2–3 Strange Dust (75%), 1–2 Greater Magic Essence (20%) or a Small Glimmering Shard (5%). The materials count at AH prices after the 5% cut, up to half of what the AH takes per day, like crafts. A craft is disenchanted only when that pays at least 10% and 20c more than both the AH and a vendor, and the route counts that gold when it picks recipes. When disenchanting would add less than 50s to the whole route, the plan leaves it out. Chances and amounts are Classic's, which a WoW Forever guide (wow-professions.com) lists unchanged; item levels, and which items can't be disenchanted (the crafted wands), come from the Forever client. These are averages, so a short batch can give more or less. Disenchanting needs no minimum Enchanting skill, but someone has to have the profession: set who under More options.</p>
     <h3>Fishing</h3>
     <p>Pick <i>Fishing</i> or <i>Fishing + Cooking</i> as the profession. A cast catches something with chance (your skill − the spot's base skill + 5)%, where your skill includes the pole and lure; below the base skill nothing bites, and from base + 95 nothing gets away (25 in the starting zones, 75 in the capitals and level 10–20 zones, 150, 225, 300 and 425 further out). Fishing skill goes up on successful catches only, and where you fish doesn't change the rate: 1 catch per point up to 100, then one more catch per point every 25 skill (10 per point at 290–300), about 1,280 catches for 1–300. With the Luremaster Legacy talent (set next to the pole), a lure also gives an extra on 25% or 50% of catches (the whole catch again at schools, wreckage and debris, elsewhere one more fish from that water's mix); it adds no skill-ups.</p>
     <p>Each skill point picks the spot and lure with the lowest cost: hours spent × what your time is worth, plus lures, minus what the catch sells for (on the AH up to your share of measured demand, the rest at the vendor). It only moves to another spot when that is clearly better, since travel isn't free, and only to zones your character level is suited for. Ranks: Journeyman at skill 50 from any fishing trainer (level 10), Expert with the book "Expert Fishing - The Bass and You" from Old Man Heming in Booty Bay (skill 125, level 20), Artisan from Nat Pagle's quest in Dustwallow Marsh (skill 225, level 35).</p>
@@ -257,7 +267,7 @@
     </div>
   </div>
 </footer>
-<script type="module" src="leveling.js?v=5daee0be"></script>
+<script type="module" src="leveling.js?v=e009c03d"></script>
 <script type="module" src="fork.js?v=cda200e5"></script>
 </body>
 </html>

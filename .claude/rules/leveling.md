@@ -122,8 +122,13 @@ paths:
   `{k:"drop", from}` | `{k:"new"}` (Forever-only, not in Classic data), from wow-classic-items.
   "Recipes I can use" (listed first = default): `buyable` (AH / vendor; a quest-reward pattern only when listed on
   the AH), `quest` (`buyable` + quest patterns free, `questOk()`), `vendor` (vendor patterns only), `trainer`,
-  `all` (every pattern owned, unknown ones free; an old saved `all` is moved to `buyable` once via
+  `all` (every pattern owned: `patternCost()` gives cost 0, `how: "all"`, no shopping-list row or ⚠ quest / reputation tag; the other faction's
+  patterns still only when your AH lists them; an old saved `all` is moved to `buyable` once via
   `lv:patternsV2` / `mm:patternsV2`). The user asked (2026-12-04) that quest patterns stay out of the default.
+- **Reputation patterns:** `recipe.src.rep` = `[faction, standing]` (71 patterns, client ItemSparse `MinFactionID` / `MinReputation`, `applyReputation()` in
+  `client-extras.mjs`; `items[id].rep` on tradeable pattern items). `repOk()`: used only with "quest and reputation patterns" (`quest`) or `all`, like quest
+  patterns, or when the pattern is listed under "Materials I already have" (`patternCost()` also checks `src.item`). Steps get a red "⚠ CENARION CIRCLE
+  FRIENDLY" tag (`gateText()`), the shopping list and text export say what is needed (`repText()` in `common.js`).
 - **Specializations:** `recipe.spec` = specialization spell id (Armorsmith 9788, Weaponsmith 9787, Master Axe/Hammer/
   Swordsmith 17041/17040/17039 with `parent` 9787, Dragonscale/Elemental/Tribal LW 10656/10658/10660, Gnomish/Goblin
   Engineer 20219/20222), names in `recipes.json` `specs`; from the hand file `data/specs.json` (Wowhead Forever listview
@@ -132,6 +137,8 @@ paths:
   unless `specOk()` (default none). Steps with a spec recipe or a free quest pattern get a red `.tag.gate` (`gateText()`:
   "⚠ ARMORSMITH ONLY" / "⚠ QUEST"). Money making only tags them (`gateTag()` in money.js). `scripts/client-extras.mjs` writes `tools`
   and `src` without Blizzard credentials (`node scripts/client-extras.mjs`); `build-recipes.mjs` runs it too.
+- **Special trainers:** `recipe.teach` = `{horde, alliance: {npc, at, quest}}` for recipes ordinary trainers don't teach (the
+  Discolored potions). They stay in the default route with a red "⚠ SPECIAL TRAINER" tag; `learnText()` says who, where and which quest.
 - **Learn skill:** trainer recipes use Classic's learn skill shifted by how far Forever moved the
   yellow threshold (`scripts/learn-levels.mjs`, also used by `build-recipes.mjs`). Run
   `node scripts/learn-levels.mjs` to re-apply it to `recipes.json` without Blizzard credentials.
@@ -151,6 +158,18 @@ paths:
     and `AH_MIN_COPPER` (20c) a unit, else the unit is vendored (route scoring uses the same rule).
   - **Before that:** fall back to up to 25% of the currently listed units, at the cheapest listing.
   - **The rest** is vendored. Vendor credit is capped at 75% of cost in route scoring.
+- **Disenchanting:** `items[id].de` = key into `recipes.json` `disenchant[key]` = `[[material, chance %, min, max], …]`, `items[id].bop` = binds on
+  pickup. "Disenchant crafts" select `#de` (`state.de`, `lv:de`, link key `de`): `alt` (default, tradeable crafts only), `self` (bind-on-pickup too;
+  always so for Enchanting, `deMode()`), `off`. Shown only when the plan sells on the AH and the profession makes something to disenchant.
+  - `saleModel().value()` sends each unit where it pays most: disenchanted (average materials at `ahUnit()`, each up to `cap()` shared by the
+    whole route in `mats`), AH, or vendor. Disenchanting must beat both others by the `ahWorth()` margin. `v.ah` includes `deGold`;
+    `unsell()` undoes it. Vendoring and "ignore sales" plans never count it.
+  - `bestPlan()` in `render()`: when the route disenchants something, it also plans with `deScore: false` (recipes picked as if nothing could be
+    disenchanted, crafts still are) and `de: false` (nothing disenchanted), and keeps the plan that gets furthest, then nets most: per-point scoring
+    alone could end up a few gold worse. `deGain` = net over the `de: false` plan (the summary's "disenchanting adds X"); under `DE_MIN_GAIN` (50s)
+    the route goes without.
+  - Shown as "Disenchant N" on the step, `deFact()` in its details, a Disenchant column and material rows (`p.matList`) in the sell table.
+  - Not counted: the time to disenchant, the Arcane Salvager camp bonus, and using the materials in an Enchanting route (they count as sold).
 - **Scoring of profitable crafts:** a craft that makes money is scored by its profit per craft, not
   divided by its skill-up chance. Otherwise low-chance crafts win.
 - **Working Overtime** (Legacy perk, "Character & recipes" under More options): checkbox `#otOn` (`lv:otOn`) and

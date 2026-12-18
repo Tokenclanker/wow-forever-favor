@@ -1,8 +1,9 @@
-// Daily route for Craftsman's Writs: which of the cheapest writs to hand in today and in what order.
+// Route for Craftsman's Writs: which of the cheapest open writs to hand in and in what order. Each writ counts once per
+// character (hotfix December 8, 2026), so ticks are kept for good.
 // Data: data/writ-turnins.json (scripts/build-writ-turnins.mjs). The constants below are the rules; the
-// "How the daily route works" block on writs.html repeats them, so change both together.
+// "How the route works" block on writs.html repeats them, so change both together.
 import { $, store, esc, gold, makeBook, buyCost, consume, acquire, wh, aucList, copyToClipboard } from "./common.js";
-import { WRITS } from "./data/writs.js";
+import { WRITS, WRIT_LEVEL } from "./data/writs.js";
 import { planGold, pouch, pouchTile } from "./fork-writ-gold.js"; // fork: Coin Pouch gold, "Most gold in N minutes"
 
 export const RUN_SPEED = 7;        // yards per second on foot
@@ -13,7 +14,6 @@ export const FLY_STOP = 30;        // seconds at a flight master before each fli
 export const HANDIN = 20;          // seconds per writ: use it, find the NPC, hand in
 export const HEARTH = 10;         // seconds to cast the hearthstone; its 1 hour cooldown allows one use per route
 export const HEARTH_MIN = 180;    // seconds the hearthstone must save on the way; below that it is kept for going home
-export const RESET_UTC = 4;        // ASSUMED daily reset hour (EU retail); Forever's isn't documented
 
 // Where a route can start: a flight master by name
 export const STARTS = { horde: ["Orgrimmar", "Undercity", "Thunder Bluff", "Crossroads", "Grom'gol", "Booty Bay", "Gadgetzan"],
@@ -209,16 +209,27 @@ const S = {
   hour: store.get("lv:hourValue", 10), skip: new Set(store.get("wr:skip", [])),
 };
 let T, LAST, NETS = new Map();
-const dayKey = () => Math.floor((Date.now() - RESET_UTC * 36e5) / 864e5);
 const mins = s => { const m = Math.round(s / 60); return m < 1 ? "&lt;1 min" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
 const about = s => mins(s).replace(/^(?!&)/, "~"); // "~5 min" or "under 1 min" sign
 const startName = f => STARTS[f].includes(S.start[f]) ? S.start[f] : STARTS[f][0];
 // hearthstone: any town of the faction with a flight master; the inn is taken to be at the flight master
 const towns = f => [...new Set(Object.values(T.taxi).filter(t => t.f.includes(f[0]) && t.n !== "Feathermoon").map(t => t.n))].sort();
 const hearthName = f => towns(f).includes(S.hearth[f]) ? S.hearth[f] : "";
-// A route with ticks is kept as it was until the reset, so new prices don't reshuffle it half way.
+// Writs done on this character: one-time quests, so they stay ticked and are never planned again.
+const doneKey = f => "wr:done:" + f;
+export const doneWrits = f => new Set(store.get(doneKey(f), []));
+export function setDone(f, id, on) { const d = doneWrits(f); on ? d.add(id) : d.delete(id); store.set(doneKey(f), [...d]); }
+export const charLevel = () => S.level;
+// A route with ticks is kept as it was until it is finished, so new prices don't reshuffle it half way.
 const runKey = f => "wr:run:" + f;
-const savedRun = f => store.get(runKey(f), null); // fork: writs are one-time since the 2026-12-08 hotfix, so ticks never clear
+function savedRun(f) {
+  const r = store.get(runKey(f), null); if (!r) return null;
+  if (r.day != null) { // saved while writs were daily: ticks since the change count for good, the old route doesn't
+    if (r.day * 864e5 >= Date.UTC(2026, 11, 9)) for (const id of r.done || []) setDone(f, id, true);
+    store.set(runKey(f), null); return null;
+  }
+  return r.ids?.length ? r : null;
+}
 
 export const turnIn = id => { const w = T?.writs[id]; return w ? T.npcs[w[0]] : null; };
 
@@ -240,16 +251,16 @@ export function setupRoute(turnins, redraw) {
     const f = LAST.faction;
     if (b.dataset.skip) S.skip.add(+b.dataset.skip);
     else if (b.id === "rtUnskip") S.skip.clear();
-    else if (b.id === "rtNew") { const r = savedRun(f); if (r) store.set(runKey(f), { day: r.day, ids: [], order: [], done: r.done }); }
-    else if (b.id === "rtClear") store.set(runKey(f), null);
+    else if (b.id === "rtNew") store.set(runKey(f), null);
+    else if (b.id === "rtClear") { store.set(runKey(f), null); store.set(doneKey(f), []); }
     else return;
     store.set("wr:skip", [...S.skip]); redraw();
   };
   $("#route").onchange = e => {
     const id = +e.target.dataset.done; if (!id) return;
-    const f = LAST.faction, r = savedRun(f)?.ids.length ? savedRun(f) : { day: dayKey(), ids: LAST.route.set.map(c => c.id), order: LAST.route.order, done: savedRun(f)?.done || [] };
-    r.done = e.target.checked ? [...new Set([...r.done, id])] : r.done.filter(x => x !== id);
-    store.set(runKey(f), r); redraw();
+    const f = LAST.faction;
+    if (!savedRun(f)) store.set(runKey(f), { ids: LAST.route.set.map(c => c.id), order: LAST.route.order });
+    setDone(f, id, e.target.checked); redraw();
     document.querySelector(`#route [data-done="${id}"]`)?.focus();
   };
 }
@@ -264,12 +275,13 @@ export function drawRoute(ctx) {
   $("#rtHearth").innerHTML = `<option value="">Not used</option>` + towns(faction).map(s => `<option${s === hb ? " selected" : ""}>${esc(s)}</option>`).join("");
   const hearth = hb ? net.start(hb) : -1;
   const start = net.start(startName(faction)), perSec = S.hour * 10000 / 3600;
-  const run = savedRun(faction), done = new Set(run?.done || []);
+  const run = savedRun(faction), done = doneWrits(faction); // savedRun first: it may move old ticks
   const cand = (w, p) => ({ id: w.id, w, npc: T.writs[w.id][0], zone: turnIn(w.id).zone, rep: w.rep, cost: p.cost, p });
 
-  let route = null, locked = !!run?.ids.length;
+  let route = null, locked = !!run;
   const mine = WRITS.filter(w => w.side !== other), placed = mine.filter(w => T.writs[w.id]);
-  const lowLevel = placed.filter(w => T.levels[turnIn(w.id).zone] > S.level).length;
+  const tooHigh = w => T.levels[turnIn(w.id).zone] > S.level || WRIT_LEVEL[w.rank] > S.level;
+  const lowLevel = placed.filter(tooHigh).length;
   if (locked) {
     const ps = priceSet(run.ids, ctx);
     const set = run.ids.map(id => cand(WRITS.find(w => w.id === id), ps.get(id) || { cost: 0, plan: [], gone: true }));
@@ -279,7 +291,7 @@ export function drawRoute(ctx) {
     for (let tries = 0; tries < 5; tries++) {
       const cands = [];
       for (const w of placed) {
-        if (T.levels[turnIn(w.id).zone] > S.level || S.skip.has(w.id) || done.has(w.id) || bad.has(w.id)) continue;
+        if (tooHigh(w) || S.skip.has(w.id) || done.has(w.id) || bad.has(w.id)) continue;
         const p = single(w.id, ctx);
         if (p) cands.push(cand(w, p));
       }
@@ -297,10 +309,10 @@ export function drawRoute(ctx) {
   LAST = { faction, route };
 
   const skipNote = S.skip.size ? ` <button class="linkbtn" id="rtUnskip">Bring back ${S.skip.size} skipped writ${S.skip.size > 1 ? "s" : ""}</button>` : "";
-  const doneNote = done.size ? ` <button class="linkbtn" id="rtClear">Clear all ticks</button>` : "";
-  if (!route) { $("#route").innerHTML = `<p class="empty">${lowLevel === placed.length ? `No route at level ${S.level}: every known turn-in is in a zone made for a higher level.` : S.goal < 0 ? "No route: no writ you haven't done has a Coin Pouch worth more than it costs right now." : "No route: no writ with a known turn-in can be priced with these settings."}${skipNote}${doneNote}</p>`; return; }
+  const doneNote = done.size ? ` <button class="linkbtn" id="rtClear">Clear all ${done.size} done (new character)</button>` : "";
+  if (!route) { $("#route").innerHTML = `<p class="empty">${lowLevel === placed.length ? `No route at level ${S.level}: every writ with a known turn-in needs a higher level.` : mine.every(w => done.has(w.id)) ? "Every writ is done." : S.goal < 0 ? "No route: no writ you haven't done has a Coin Pouch worth more than it costs right now." : "No route: no writ with a known turn-in can be priced with these settings."}${skipNote}${doneNote}</p>`; return; }
 
-  const short = !locked && route.rep < S.goal ? `<p class="warn">Only ${route.rep} reputation can be reached with these settings.</p>` : "";
+  const short = !locked && route.rep < S.goal ? `<p class="warn">Only ${route.rep} reputation can be reached with these settings${done.size ? ` and the ${done.size} writ${done.size > 1 ? "s" : ""} you already did` : ""}. Each writ counts only once per character.</p>` : "";
   const own1 = own === "have" && S.goal < 0 ? `<p class="warn">"I already have them" is set, so the writs' own prices aren't counted: the gold after pouches is only right if you hold every writ below. Set Writs to "Buy them on the AH" at the top to plan with buying them.</p>` : own === "have" ? `<p class="hint">This assumes you hold every writ below. Press ✕ on the ones you don't have, or set Writs to "Buy them on the AH" at the top.</p>` : "";
   const how = { ground: S.level >= 40 ? "ride" : "run", fly: "fly", boat: "boat", zeppelin: "zeppelin" };
   const leg = l => l.how === "hearth" ? `<b>hearthstone</b> to ${esc(l.to.n)} <span class="muted">${mins(l.secs)}</span>` : `${how[l.how]} to ${esc(l.to.n)}${l.to.npc ? "" : l.how === "ground" ? l.to.taxi ? " flight master" : ` ${l.to.dock} dock` : ""} <span class="muted">${mins(l.secs)}</span>`;
@@ -353,13 +365,13 @@ export function drawRoute(ctx) {
       ${pouchTile(route)}
       <div><span class="eyebrow">${S.goal < 0 ? "Travel and hand-ins (est.)" : "Time (estimate)"}</span><b>${about(route.secs)}</b><small>${mins(route.travel)} of it travel, one way</small></div>
     </div>
-    ${short}${own1}
+    ${short}${own1}${done.size ? "" : `<p class="hint">First writ or crate on this character? It also completes Shipping Label: +2,000 reputation, so you may need fewer writs. 3 more crates (You're Hired!) give +3,000, then 3 writs (Special Deliveries) +4,000.</p>`}
     <details class="more" data-route-shop${shopOpen ? " open" : ""}><summary>Shopping list <small>before you leave ${esc(startName(faction))}</small></summary><div class="rt-shop">${shop || `<p class="hint">Nothing left to get.</p>`}</div>${exportBox}</details>
     <ol class="rt-stops">${route.stops.map(stop).join("")}</ol>
     ${next}
     ${hb ? `<p class="hint">${route.hearthAt >= 0 ? `The hearthstone at stop ${route.stops.findIndex(s => s.npcs.some(n => n.npc === route.order[route.hearthAt])) + 1} saves ${isFinite(route.hearthSave) ? about(route.hearthSave) : "the only way there"}. It is then on cooldown for an hour, so you can't hearth home from ${esc(route.stops.at(-1).zone)}.` : `The hearthstone doesn't save 3 minutes anywhere on the way: keep it to go back to ${esc(hb)} at the end.`}</p>` : ""}
-    <p class="hint">${locked ? `Route kept from your first tick. <button class="linkbtn" id="rtNew">Plan another without the done ones</button>` : ""}${doneNote}${skipNote}</p>
-    <p class="hint">Left out: ${unknown} writ${unknown === 1 ? "" : "s"} whose turn-in nobody has published yet${lowLevel ? `, ${lowLevel} in zones above level ${S.level}` : ""}. Since the 8 December hotfix each writ can be done once: ticked writs stay done (in this browser) and drop out of every route.</p>`;
+    <p class="hint">${locked ? `${left ? "Route kept from your first tick." : "Route finished."} <button class="linkbtn" id="rtNew">Plan another without the done ones</button>` : ""}${doneNote}${skipNote}</p>
+    <p class="hint">Left out: ${unknown} writ${unknown === 1 ? "" : "s"} whose turn-in nobody has published yet${lowLevel ? `, ${lowLevel} that need a higher level than ${S.level}` : ""}. Ticks are kept: each writ counts once per character.</p>`;
   $("[data-route-shop]").ontoggle = e => { shopOpen = e.target.open; };
 }
 let shopOpen = false, SINGLES = null, EXPORT = { auc: "", txt: "" }, copyTimer = 0;

@@ -8,6 +8,10 @@ paths:
 
 # Data pipeline
 
+**Disenchanting** (`applyDisenchant()` in `client-extras.mjs`) writes `items[id].de` / `bop` and `rec.disenchant`. Chances come from Classic server data
+(cmangos `disenchant_loot_template`, typed into `DE_GREEN` / `DE_BLUE` / `DE_EPIC`); item level, quality, class, binding and the no-disenchant flag
+(`Flags_0` 0x8000) come from the Forever client. Its `ItemDisenchantLoot` table has the same item-level brackets: re-check after a patch.
+
 **Blizzard Game Data API.** Host `eu.api.blizzard.com`, namespaces `dynamic-forever-eu` and
 `static-forever-eu`. OAuth uses client credentials at `oauth.battle.net/token`.
 - Forever has no realms, only rulesets. Ruleset ids: 1 PvP, 2 Normal, 3 RP, 15 RP-PvP.
@@ -56,12 +60,12 @@ half). `projectPrice(price, trend, days)` only projects falls (max −50%/day, f
 
 **`build-recipes.mjs`** joins:
 - the Blizzard API (recipes and reagents; the Blizzard recipe id equals the SkillLineAbility id),
-- wago.tools DB2 CSVs for client build 1.60.1.71139 (SkillLineAbility colours, ItemSparse patterns,
+- wago.tools DB2 CSVs for client build 1.60.1.71427 (SkillLineAbility colours, ItemSparse patterns,
   SpellCastingRequirements/SpellFocusObject stations, SpellCooldowns),
 - nexus-devs `wow-classic-items` (trainer skill, `vendorPrice`, `createdBy`).
 
 `node scripts/update-client.mjs <build>` moves an existing `recipes.json` to a newer client build without Blizzard
-credentials (reagents, skill ranges, sell prices, tools; no new recipes). Hotfixes missing from the client tables go in
+credentials (reagents, skill ranges, sell prices, tools, craft times; new recipes only when `trainer.json` lists them). Hotfixes missing from the client tables go in
 `HOTFIXES` in `scripts/client-extras.mjs` (applied by both scripts).
 
 It drops:
@@ -77,7 +81,12 @@ for smelting. Enchant trainer skills with no data are estimated and flagged `est
 - `data/crates.js`: ITEMS (fill materials), CRATES (30 crates + bundles), RECIPES (craft-from-raw).
 - `data/writs.js`: WRITS (150), WRIT_REP, ENVELOPES, WRIT_ITEM_IDS.
 - `data/crate-ids.json`: crate name -> item id (resolved from the API).
-- `data/trainer.json`: trainer prices and Forever learn skills from Wowhead, refreshed by hand after a patch.
+- `data/trainer.json`: trainer prices and Forever learn skills from Wowhead (`g_listviews` data of the profession pages, opened in
+  a browser: curl gets a 403), refreshed by hand after a patch. **Wowhead corrects these over time**: the first read had
+  Major Discolored Healing Potion at 250, players need 270. Fees ×1.05 or ×0.9 are reputation noise: keep the base value.
+  `client-extras.mjs` then adds trainer recipes the build missed (`addTrainerRecipes`), turns "trainer" recipes nobody teaches
+  into pattern recipes (`fixUntrained`), and marks recipes only one special NPC teaches (`TEACHERS` → `recipe.teach`).
+- `recipe.t`: seconds per craft, the spell's cast time (SpellMisc → SpellCastTimes).
 - `data/specs.json`: which recipes need a specialization (Armorsmith, Gnomish Engineer, Tribal LW …), from Wowhead
   Forever, by hand; `client-extras.mjs` writes it into `recipes.json` (`recipe.spec`, `specs`).
 - `data/houses.json`: faction -> auction house id per region / ruleset.
