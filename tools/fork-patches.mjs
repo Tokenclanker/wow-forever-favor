@@ -1039,6 +1039,20 @@ const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards
     find: "[\"daily\", \"hour\", \"craft\", \"margin\"].includes(v) ? v : \"daily\")(store.get(\"mm:sort\", \"daily\")),",
     replace: "[\"daily\", \"craft\", \"margin\"].includes(v) ? v : \"daily\")(store.get(\"mm:sort\", \"daily\")), // fork: no gold-per-hour sort",
   },
+  {
+    // 53. Deposits at the 24-hour rate (60% of the vendor sell price, not the 12-hour 15%): the slow-market model
+    //     assumes 24-hour auctions. Also used by fishing sales.
+    file: "money.js",
+    marker: "const DEPOSIT = 0.6;",
+    find: "const DEPOSIT = 0.15;         // deposit per listing as a share of the vendor sell price (Classic faction AH, 12 h)",
+    replace: "const DEPOSIT = 0.6;          // fork: deposit per 24 h listing as a share of the vendor sell price (faction AH: 5% 2 h, 20% 8 h, 60% 24 h; Wowhead's Classic formula, reported for Forever)",
+  },
+  {
+    file: "money.html",
+    marker: "the faction-AH rate for a 24-hour auction",
+    find: "Assumed to be 15% of the item's vendor sell price per listing (the Classic faction-AH rate for a 12-hour auction).",
+    replace: "Assumed to be 60% of the item's vendor sell price per listing: the faction-AH rate for a 24-hour auction (5% for 2 hours, 20% for 8; the Classic formula, which Forever is reported to follow, with a 1-copper minimum since November 17).",
+  },
 ];
 
 let applied = 0, failed = 0;

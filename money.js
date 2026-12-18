@@ -7,7 +7,7 @@ import { aucShop, aucClick } from "./fork-money.js"; // fork: Auctionator list p
 
 // --- rules (explained on the page under "How this is calculated") -------------------------
 const AH_CUT = 0.95;          // the AH keeps 5% of the sale price
-const DEPOSIT = 0.15;         // deposit per listing as a share of the vendor sell price (Classic faction AH, 12 h)
+const DEPOSIT = 0.6;          // fork: deposit per 24 h listing as a share of the vendor sell price (faction AH: 5% 2 h, 20% 8 h, 60% 24 h; Wowhead's Classic formula, reported for Forever)
 const CRAFT_HOURS = 8;       // most hours a day anyone crafts one thing; caps crafts per day
 const MIN_HOURS = 6;          // sales history needed before measured rates replace the listing-based guess
 const GUESS_ABSORB = 0.25;    // without history: the market absorbs a quarter of what is listed, per day
