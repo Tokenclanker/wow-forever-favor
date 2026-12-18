@@ -7,6 +7,21 @@
 
 import { store, loadJson } from "./common.js";
 import { WRITS, WRIT_REP, WRIT_REP_BASE } from "./data/writs.js";
+import { doneWrits, setDone } from "./writ-route.js";
+
+// Done writs live in upstream's per-faction list (wr:done:<faction>, since its December 18 update). The fork kept
+// them in the saved route (wr:run:<faction>.done) before that: move those over once, then redraw.
+(() => {
+  let moved = 0;
+  for (const f of ["horde", "alliance"]) {
+    const run = store.get("wr:run:" + f, null);
+    if (!run || run.day != null || !Array.isArray(run.done)) continue;
+    const had = doneWrits(f);
+    for (const id of run.done) if (!had.has(id)) { setDone(f, id, true); moved++; }
+    delete run.done; store.set("wr:run:" + f, run);
+  }
+  if (moved) setTimeout(() => document.getElementById("rtLevel")?.dispatchEvent(new Event("change")), 0);
+})();
 
 // uiMapIDs of the hand-in zones. Classic zones and Mount Hyjal: the Craftman's Helper addon's map table
 // (github.com/emsw0rth/craftmanshelper, CraftmansHelper/Zones.lua). Riverglades: guildorder.com's Forever map
@@ -157,12 +172,10 @@ const QUEST_OFFSET = 169800;
       for (const n of names) { const id = byName.get(n.toLowerCase()); if (id) found.add(id); }
     }
     if (!found.size) { msg("No writs found in that text"); return; }
-    const f = document.body.dataset.faction || store.get("faction", "horde"), key = "run:" + f;
-    const run = store.get("wr:" + key, null) || { day: 0, ids: [], order: [], done: [] };
-    const before = new Set(run.done || []);
-    run.done = [...new Set([...before, ...found])];
-    store.set("wr:" + key, run);
-    const added = run.done.length - before.size;
+    const f = document.body.dataset.faction || store.get("faction", "horde");
+    const before = doneWrits(f);
+    for (const id of found) if (!before.has(id)) setDone(f, id, true);
+    const added = doneWrits(f).size - before.size;
     msg(`Marked ${added} writ${added === 1 ? "" : "s"} done${found.size > added ? ` (${found.size - added} already were)` : ""}`);
     redrawRoute();
   };

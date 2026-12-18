@@ -385,8 +385,8 @@ const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards
     //     so a big stake on an undercuttable market is visible. No fixed gold limit: some single crafts cost hundreds.
     file: "money.js",
     marker: "tied up</small>",
-    find: `<small>\${rate(e.crafts)} craft\${e.crafts === 1 ? "" : "s"}</small></td>`,
-    replace: `\${r.qty > 1 ? \`<small>\${rate(e.crafts)} craft\${e.crafts === 1 ? "" : "s"}</small>\` : ""}<small title="Materials for a day's crafts plus AH deposits: gold you have out until they sell">\${(g => \`\${g < 1 ? "under " : ""}<span class="g">\${Math.max(1, Math.round(g)).toLocaleString("en-GB")}<i>g</i></span>\`)((e.cost + (e.toVendor ? 0 : (e.deposit || 0) * r.qty)) * e.crafts / 10000)} tied up</small></td>`,
+    find: "<small>${rate(e.crafts)} craft${e.crafts === 1 ? \"\" : \"s\"} · ${dur(e.crafts * e.secs)}</small></td>",
+    replace: "${r.qty > 1 ? `<small>${rate(e.crafts)} craft${e.crafts === 1 ? \"\" : \"s\"} · ${dur(e.crafts * e.secs)}</small>` : `<small>${dur(e.crafts * e.secs)} of crafting</small>`}<small title=\"Materials for a day's crafts plus AH deposits: gold you have out until they sell\">${(g => `${g < 1 ? \"under \" : \"\"}<span class=\"g\">${Math.max(1, Math.round(g)).toLocaleString(\"en-GB\")}<i>g</i></span>`)((e.cost + (e.toVendor ? 0 : (e.deposit || 0) * r.qty)) * e.crafts / 10000)} tied up</small></td>",
   },
   {
     // 31. Pattern payback: how many crafts the pattern's price takes to earn back, under the pattern cost in the row
@@ -514,9 +514,9 @@ const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards
   },
   {
     file: "leveling.js",
-    marker: `mk: +state.makeOwn`,
-    find: `ot: state.otOn ? state.otPts : 0 });`,
-    replace: `ot: state.otOn ? state.otPts : 0, mk: +state.makeOwn });`,
+    marker: "mk: +state.makeOwn",
+    find: "ot: state.otOn ? state.otPts : 0, de: state.de });",
+    replace: "ot: state.otOn ? state.otPts : 0, de: state.de, mk: +state.makeOwn });",
   },
   {
     file: "leveling.js",
@@ -536,26 +536,15 @@ const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards
     //     1g / 2g 50s / 6g. Reputation × the Diplomat legacy talent (+2% a rank). Route ticks never clear, a
     //     "Most gold in 30 min / 1 hour" goal (fork-writ-gold.js), pouch gold in the route summary and rows.
     file: "data/writs.js",
-    marker: `WRIT_REP_BASE`,
-    find: `export const WRIT_REP = { Journeyman: 75, Expert: 125, Artisan: 200 };`,
-    replace: `// fork: hotfix 2026-12-08 (writs are one-time, 175/225/300 reputation), times the Diplomat legacy talent
-// (+2% reputation a rank, 5 ranks), saved as "wff:diplomat" by fork-writs.js.
-export const DIPLOMAT_RANK = (() => { try { return Math.max(0, Math.min(5, Number(JSON.parse(globalThis.localStorage?.getItem("wff:diplomat") ?? "0")) || 0)); } catch { return 0; } })();
-export const WRIT_REP_BASE = { Journeyman: 175, Expert: 225, Artisan: 300 };
-export const WRIT_REP = Object.fromEntries(Object.entries(WRIT_REP_BASE).map(([k, v]) => [k, Math.round(v * (1 + 0.02 * DIPLOMAT_RANK))]));`,
+    marker: "WRIT_REP_BASE",
+    find: "export const WRIT_REP = { Journeyman: 175, Expert: 225, Artisan: 300 }; // Blizzard hotfix notes, December 8, 2026",
+    replace: "// fork: times the Diplomat legacy talent (+2% reputation a rank, 5 ranks), saved as \"wff:diplomat\" by fork-writs.js.\nexport const DIPLOMAT_RANK = (() => { try { return Math.max(0, Math.min(5, Number(JSON.parse(globalThis.localStorage?.getItem(\"wff:diplomat\") ?? \"0\")) || 0)); } catch { return 0; } })();\nexport const WRIT_REP_BASE = { Journeyman: 175, Expert: 225, Artisan: 300 }; // Blizzard hotfix notes, December 8, 2026\nexport const WRIT_REP = Object.fromEntries(Object.entries(WRIT_REP_BASE).map(([k, v]) => [k, Math.round(v * (1 + 0.02 * DIPLOMAT_RANK))]));",
   },
   {
     file: "writ-route.js",
-    marker: `fork-writ-gold.js`,
-    find: `import { WRITS } from "./data/writs.js";`,
-    replace: `import { WRITS } from "./data/writs.js";
-import { planGold, pouch, pouchTile } from "./fork-writ-gold.js"; // fork: Coin Pouch gold, "Most gold in N minutes"`,
-  },
-  {
-    file: "writ-route.js",
-    marker: `ticks never clear`,
-    find: `const savedRun = f => { const r = store.get(runKey(f), null); return r?.day === dayKey() ? r : null; };`,
-    replace: `const savedRun = f => store.get(runKey(f), null); // fork: writs are one-time since the 2026-12-08 hotfix, so ticks never clear`,
+    marker: "fork-writ-gold.js",
+    find: "import { WRITS, WRIT_LEVEL } from \"./data/writs.js\";",
+    replace: "import { WRITS, WRIT_LEVEL } from \"./data/writs.js\";\nimport { planGold, pouch, pouchTile } from \"./fork-writ-gold.js\"; // fork: Coin Pouch gold, \"Most gold in N minutes\"",
   },
   {
     file: "writ-route.js",
@@ -578,12 +567,6 @@ import { planGold, pouch, pouchTile } from "./fork-writ-gold.js"; // fork: Coin 
   },
   {
     file: "writ-route.js",
-    marker: `Clear all ticks`,
-    find: `<button class="linkbtn" id="rtClear">Clear today's ticks</button>`,
-    replace: `<button class="linkbtn" id="rtClear">Clear all ticks</button>`,
-  },
-  {
-    file: "writ-route.js",
     marker: `Route kept from your first tick.`,
     find: `Route kept from your first tick today.`,
     replace: `Route kept from your first tick.`,
@@ -595,12 +578,6 @@ import { planGold, pouch, pouchTile } from "./fork-writ-gold.js"; // fork: Coin 
     replace: `aria-label="\${esc(name(c.w.item))} writ done"></label>`,
   },
   {
-    file: "writ-route.js",
-    marker: `each writ can be done once: ticked`,
-    find: `. Ticks clear at \${String(RESET_UTC).padStart(2, "0")}:00 UTC, which is an assumption.</p>`,
-    replace: `. Since the 8 December hotfix each writ can be done once: ticked writs stay done (in this browser) and drop out of every route.</p>`,
-  },
-  {
     file: "writs.html",
     marker: `<h2 id="routeHead">Writ route</h2>`,
     find: `        <h2 id="routeHead">Daily route</h2>
@@ -610,9 +587,9 @@ import { planGold, pouch, pouchTile } from "./fork-writ-gold.js"; // fork: Coin 
   },
   {
     file: "writs.html",
-    marker: `Most gold in 30 min`,
-    find: `<div class="ctl"><label for="rtGoal">Reputation today</label><select id="rtGoal"><option>300</option>`,
-    replace: `<div class="ctl"><label for="rtGoal">Goal</label><select id="rtGoal"><option value="-30">Most gold in 30 min</option><option value="-60">Most gold in 1 hour</option><option>300</option>`,
+    marker: "Most gold in 30 min",
+    find: "<div class=\"ctl\"><label for=\"rtGoal\">Reputation goal</label><select id=\"rtGoal\"><option>300</option>",
+    replace: "<div class=\"ctl\"><label for=\"rtGoal\">Goal</label><select id=\"rtGoal\"><option value=\"-30\">Most gold in 30 min</option><option value=\"-60\">Most gold in 1 hour</option><option>300</option>",
   },
   {
     file: "writs.html",
@@ -623,53 +600,23 @@ import { planGold, pouch, pouchTile } from "./fork-writ-gold.js"; // fork: Coin 
   },
   {
     file: "writs.html",
-    marker: `<b>Done.</b> Ticked writs stay done`,
-    find: `<p><b>Done today.</b> Your first tick keeps the route as it is until the daily reset. The reset time for Forever isn't documented; 04:00 UTC (listed for EU retail) is assumed. Ticks are saved in this browser only.</p>`,
-    replace: `<p><b>Done.</b> Ticked writs stay done: since the 8 December hotfix each writ can be done once. Your first tick keeps the route as it is; "Plan another without the done ones" starts a new one. "Mark writs you've done" ticks many at once from a check script or a chat log. Ticks are saved in this browser, one list per faction.</p>`,
+    marker: "into \"Mark writs you've done\" below the route",
+    find: "Did some before using this page? Press \"mark done\" on them in the table.",
+    replace: "Did some before using this page? Press \"mark done\" on them in the table, or paste a check-script code or chat log into \"Mark writs you've done\" below the route to tick many at once.",
   },
   {
     file: "writs.html",
-    marker: `Coin Pouch of up to 1g`,
-    find: `<li><b>Reward.</b> Journeyman 75, Expert 125, Artisan 200 reputation with the Azeroth Commerce Authority (Alliance) or Durotar Supply and Logistics (Horde), often plus a small coin pouch (about 35s for Journeyman). Writs give no Merchant's Favor.</li>`,
-    replace: `<li><b>Reward.</b> Journeyman 175, Expert 225, Artisan 300 reputation with the Azeroth Commerce Authority (Alliance) or Durotar Supply and Logistics (Horde) (hotfix 8 December; the Diplomat legacy talent adds 2% a rank), and a Coin Pouch of up to 1g, 2g 50s or 6g for Artisan. Expert writs need character level 20, Artisan 35. Writs give no Merchant's Favor.</li>`,
+    marker: "Coin Pouch of up to 1g",
+    find: "(raised December 8, 2026) with the Azeroth Commerce Authority (Alliance) or Durotar Supply and Logistics (Horde), plus up to 1g, 2g 50s or 6g in coin. The costs here don't subtract that coin.",
+    replace: "(raised December 8, 2026; the Diplomat legacy talent adds 2% a rank) with the Azeroth Commerce Authority (Alliance) or Durotar Supply and Logistics (Horde), plus a Coin Pouch of up to 1g, 2g 50s or 6g. The writ costs here don't subtract it; the route's \"Gold after pouches\" tile and the \"Most gold\" goals do, at an estimated 87% of the cap (from 21 pouches).",
   },
   {
-    file: "writs.html",
-    marker: `can be completed once (hotfix`,
-    find: `<li><b>Limits.</b> Each specific writ can be completed once per day; different writs can be done the same day.`,
-    replace: `<li><b>Limits.</b> Each specific writ can be completed once (hotfix 8 December; before, once a day).`,
-  },
-  {
-    file: "writs.html",
-    marker: `Reputation and pouch caps are from Blizzard`,
-    find: `Coin pouch values and the daily rule come from early guides and may change; one guide says one writ of each rank per day instead. Blizzard's hotfixes up to December 1, 2026 list no change to writ reputation; since November 17`,
-    replace: `Reputation and pouch caps are from Blizzard's 8 December 2026 hotfix notes; the 87% pouch average is from 21 pouches, an estimate. Since November 17`,
-  },
-  {
-    file: "writs.js",
-    marker: `<small>one-time\${`,
-    find: `<small>once a day\${state.own === "have"`,
-    replace: `<small>one-time\${state.own === "have"`,
-  },
-  {
-    // 42. Writs after the hotfix, review fixes: no "today"/"Daily route" wording left, a clear warning when "Most
-    //     gold" runs with "I already have them", an empty-route message for the gold goals, time label.
-    file: "writs.html",
-    marker: `How the writ route works`,
-    find: `<summary>How the daily route works</summary>`,
-    replace: `<summary>How the writ route works</summary>`,
-  },
-  {
+    // (moved) 42. Writs after the hotfix, review fixes: no "today"/"Daily route" wording left, a clear warning when "Most
+    // (moved)     gold" runs with "I already have them", an empty-route message for the gold goals, time label.
     file: "writs.js",
     marker: `receipts are for reputation beyond your writs`,
     find: `Do the day's writs first: the Daily route above is usually cheaper, and receipts are for reputation beyond it.`,
     replace: `Do your writs first: the Writ route above is usually cheaper, and receipts are for reputation beyond your writs.`,
-  },
-  {
-    file: "writ-route.js",
-    marker: `can be reached with these settings.</p>`,
-    find: `reputation can be reached today with these settings.</p>`,
-    replace: `reputation can be reached with these settings.</p>`,
   },
   {
     file: "writ-route.js",
@@ -788,9 +735,9 @@ import { planGold, pouch, pouchTile } from "./fork-writ-gold.js"; // fork: Coin 
   },
   {
     file: "money.js",
-    marker: '</ul>${aucShop(e, ITEMS)}</div>',
-    find: '<li class="muted"><span>Top listings only</span><b>${gold(e.top.cost)}</b></li>` : ""}</ul></div>',
-    replace: '<li class="muted"><span>Top listings only</span><b>${gold(e.top.cost)}</b></li>` : ""}</ul>${aucShop(e, ITEMS)}</div>',
+    marker: "</ul>${aucShop(e, ITEMS)}\n        <h3>Time per craft</h3>",
+    find: "<li class=\"muted\"><span>Top listings only</span><b>${gold(e.top.cost)}</b></li>` : \"\"}</ul>\n        <h3>Time per craft</h3>",
+    replace: "<li class=\"muted\"><span>Top listings only</span><b>${gold(e.top.cost)}</b></li>` : \"\"}</ul>${aucShop(e, ITEMS)}\n        <h3>Time per craft</h3>",
   },
   {
     file: "money.js",
@@ -816,9 +763,9 @@ import { planGold, pouch, pouchTile } from "./fork-writ-gold.js"; // fork: Coin 
   },
   {
     file: "money.js",
-    marker: 'let budgetCap = null, overBudget = false; // fork: gold to craft with',
-    find: '  const cost = deep.cost / n;\n  const profit = sellUnit * r.qty - cost - env.timeCost;',
-    replace: '  let budgetCap = null, overBudget = false; // fork: gold to craft with: cut the day to what the budget buys (materials + deposits)\n  if (state.budget > 0) {\n    const dep = toVendor ? 0 : deposit * r.qty;\n    const fits = m => { const d = m === 1 ? top : reagentCost(r, m, env); return d && d.cost + dep * m <= state.budget * 10000 ? d : null; };\n    if (!fits(1)) overBudget = true; // hidden after the loss / low / risky filters, so those keep their counts\n    else if (!fits(n)) {\n      let lo = 1, hi = n;\n      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (fits(m)) lo = m; else hi = m; }\n      n = budgetCap = lo; deep = fits(lo); crafts = Math.min(crafts, lo);\n    }\n  }\n  const cost = deep.cost / n;\n  const profit = sellUnit * r.qty - cost - env.timeCost;',
+    marker: "let budgetCap = null, overBudget = false; // fork: gold to craft with",
+    find: "  const cost = deep.cost / n;\n  const secs = craftSecs(r, deep.parts, n), time = timeCost(secs);",
+    replace: "  let budgetCap = null, overBudget = false; // fork: gold to craft with: cut the day to what the budget buys (materials + deposits)\n  if (state.budget > 0) {\n    const dep = toVendor ? 0 : deposit * r.qty;\n    const fits = m => { const d = m === 1 ? top : reagentCost(r, m, env); return d && d.cost + dep * m <= state.budget * 10000 ? d : null; };\n    if (!fits(1)) overBudget = true; // hidden after the loss / low / risky filters, so those keep their counts\n    else if (!fits(n)) {\n      let lo = 1, hi = n;\n      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (fits(m)) lo = m; else hi = m; }\n      n = budgetCap = lo; deep = fits(lo); crafts = Math.min(crafts, lo);\n    }\n  }\n  const cost = deep.cost / n;\n  const secs = craftSecs(r, deep.parts, n), time = timeCost(secs);",
   },
   {
     file: "money.js",
@@ -864,9 +811,9 @@ import { planGold, pouch, pouchTile } from "./fork-writ-gold.js"; // fork: Coin 
   },
   {
     file: "money.html",
-    marker: 'id="budget-help"',
-    find: 'you expect to win against other sellers.</p>\n',
-    replace: 'you expect to win against other sellers.</p>\n    <p class="hint" id="budget-help">Gold to craft with: each craft\'s day of materials and deposits is cut to fit it, and its profit, gold tied up and Auctionator list follow. Empty means no limit.</p>\n',
+    marker: "id=\"budget-help\"",
+    find: "0 ignores time.</p>\n",
+    replace: "0 ignores time.</p>\n    <p class=\"hint\" id=\"budget-help\">Gold to craft with: each craft's day of materials and deposits is cut to fit it, and its profit, gold tied up and Auctionator list follow. Empty means no limit.</p>\n",
   },
   {
     file: "money.html",

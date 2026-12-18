@@ -7,10 +7,13 @@
 # GITHUB_TOKEN cannot push workflow files, so in Actions (ALLOW_WORKFLOWS unset) upstream changes to
 # .github/workflows are skipped and the run is marked failed at the end so someone merges them by hand.
 set -euo pipefail
+# leave the fork as it was (merge --abort can refuse when a fix script already changed a file)
+abort() { git merge --abort 2>/dev/null || git reset -q --hard HEAD; }
 
 UPSTREAM_URL=${UPSTREAM_URL:-https://github.com/AidVir/wow-forever-favor.git}
 KEEP_OURS="data/prices.json data/sales.json data/trends.json data/crate-ids.json data/houses.json"
-RETEXT="index.html favor.html writs.html money.html scripts/fetch-prices.mjs data/recipes.json data/fishing.json leveling.js money.js"
+# every upstream file this fork changes (tools/fork-patches.mjs files, the NA wording, the data fixes)
+RETEXT="index.html favor.html writs.html money.html scripts/fetch-prices.mjs scripts/serve.mjs data/recipes.json data/fishing.json data/writs.js leveling.js money.js fishing.js common.js writ-route.js writs.js"
 
 git remote get-url upstream >/dev/null 2>&1 || git remote add upstream "$UPSTREAM_URL"
 git fetch -q upstream main
@@ -26,9 +29,10 @@ for f in $KEEP_OURS; do
 done
 
 # 2. Files where this fork's changes are re-applied below (wording, vendor prices, tools/fork-patches.mjs fixes):
-#    take upstream's version, then re-apply.
+#    always start from upstream's version, then re-apply. A clean three-way merge isn't enough: it can mix the
+#    author's new text with this fork's patched text, and the patches then miss their anchors.
 for f in $RETEXT; do
-  if git ls-files -u -- "$f" | grep -q .; then git checkout --theirs -- "$f"; git add -- "$f"; fi
+  if git cat-file -e "upstream/main:$f" 2>/dev/null; then git checkout upstream/main -- "$f"; git add -- "$f"; fi
 done
 
 # 3. Workflow files.
@@ -57,22 +61,22 @@ if ! grep -q '^ *REGION: us$' "$wf"; then
   sed -i 's/^\( *\)BLIZZARD_CLIENT_SECRET: \(.*\)$/\1BLIZZARD_CLIENT_SECRET: \2\n\1REGION: us/' "$wf"
 fi
 node tools/apply-vendor-fix.mjs   # Blizzard's current vendor prices (data/vendor-fix.json) into recipes.json
-node tools/apply-fishing-fork.mjs || { echo "::error::tools/apply-fishing-fork.mjs failed"; git merge --abort; exit 1; }   # chest contents + Forever-only catches into fishing.json
-node tools/fork-patches.mjs || { echo "::error::A fork fix no longer applies to the author's new code (see above)"; git merge --abort; exit 1; }
-bash tools/apply-theme.sh || { echo "::error::tools/apply-theme.sh failed"; git merge --abort; exit 1; }   # fork-theme.css ("tooltip" look) on every page
-node scripts/stamp.mjs || { echo "::error::scripts/stamp.mjs failed"; git merge --abort; exit 1; }   # new ?v= hashes for patched scripts and fork-theme.css
-git add -- index.html favor.html writs.html money.html scripts/fetch-prices.mjs data/recipes.json data/fishing.json leveling.js money.js "$wf"
+node tools/apply-fishing-fork.mjs || { echo "::error::tools/apply-fishing-fork.mjs failed"; abort; exit 1; }   # chest contents + Forever-only catches into fishing.json
+node tools/fork-patches.mjs || { echo "::error::A fork fix no longer applies to the author's new code (see above)"; abort; exit 1; }
+bash tools/apply-theme.sh || { echo "::error::tools/apply-theme.sh failed"; abort; exit 1; }   # fork-theme.css ("tooltip" look) on every page
+node scripts/stamp.mjs || { echo "::error::scripts/stamp.mjs failed"; abort; exit 1; }   # new ?v= hashes for patched scripts and fork-theme.css
+git add -- $RETEXT "$wf"
 
 # Anything still conflicted is a real clash with this fork's changes: stop and leave the fork as it was.
 if git ls-files -u | grep -q .; then
   echo "::error::Conflicts the sync can't resolve on its own:"; git diff --name-only --diff-filter=U
-  git merge --abort; exit 1
+  abort; exit 1
 fi
-grep -q '^ *REGION: us$' "$wf" || { echo "::error::Could not re-apply REGION: us"; git merge --abort; exit 1; }
-grep -q '"us"' data/houses.json || { echo "::error::data/houses.json lost the us houses"; git merge --abort; exit 1; }
+grep -q '^ *REGION: us$' "$wf" || { echo "::error::Could not re-apply REGION: us"; abort; exit 1; }
+grep -q '"us"' data/houses.json || { echo "::error::data/houses.json lost the us houses"; abort; exit 1; }
 
 # Syntax check every script before committing.
-for f in $(git ls-files '*.js' '*.mjs'); do node --check "$f" || { echo "::error::$f fails node --check"; git merge --abort; exit 1; }; done
+for f in $(git ls-files '*.js' '*.mjs'); do node --check "$f" || { echo "::error::$f fails node --check"; abort; exit 1; }; done
 
 git commit -q -m "Sync with AidVir/wow-forever-favor ($UP)" -m "Keeps this fork's NA PvE prices, houses and wording." -m "${SYNC_TRAILER:-}"
 for i in 1 2 3; do

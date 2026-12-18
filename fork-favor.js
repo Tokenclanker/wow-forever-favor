@@ -104,7 +104,7 @@ function evaluate(r, env) {
     n = lo; deep = lo === 1 ? one : mats(lo); crafts = Math.min(crafts, lo);
   }
   const cost = deep.cost / n;
-  const profit = ahNet * r.qty - cost - env.timeCost;
+  const profit = ahNet * r.qty - cost - env.hourCopper * (r.t || 0); // crafting time at what an hour is worth, as money.js
   const margin = cost > 0 ? profit / cost : profit > 0 ? Infinity : 0;
   return { kind: "sells", st, minList, nListed, today, ahNet, deposit, perDay, supplyDays, share, crafts, cost, parts: deep.parts, profit, margin, capped,
     daily: profit * crafts, guess, risk, soldAvg: st.avg != null && minList != null && st.avg < minList };
@@ -125,8 +125,9 @@ function render() {
   const makers = new Map();
   for (const p of REC.professions) for (const r of p.recipes)
     if (r.item && (!mine.length || (p.name in profsSaved && (r.learn || 0) <= num(profsSaved[p.name], 300)))) (makers.get(r.item) || makers.set(r.item, []).get(r.item)).push(r);
-  const ctx = { book, makers, items: ITEMS, can: () => true };
-  const env = { faction, sellBook, sales, ctx, share, minSales: num(store.get("mm:minSales", 5), 5), timeCost: Math.max(0, num(store.get("mm:time", 0), 0)) * 100 };
+  const hourCopper = Math.max(0, num(store.get("lv:hourValue", 10), 10)) * 10000 / 3600; // copper per second of crafting (money.js "An hour is worth")
+  const ctx = { book, makers, items: ITEMS, can: () => true, timeCost: r2 => hourCopper * (r2.t || 0) };
+  const env = { faction, sellBook, sales, ctx, share, hourCopper, minSales: num(store.get("mm:minSales", 5), 5) };
 
   const now = [], later = [], weak = [], gear = [], enchants = [], missing = [];
   for (const [prof, name, skill, favor, rep] of LIST.recipes) {
