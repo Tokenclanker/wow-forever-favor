@@ -125,7 +125,7 @@ function render() {
   const makers = new Map();
   for (const p of REC.professions) for (const r of p.recipes)
     if (r.item && (!mine.length || (p.name in profsSaved && (r.learn || 0) <= num(profsSaved[p.name], 300)))) (makers.get(r.item) || makers.set(r.item, []).get(r.item)).push(r);
-  const hourCopper = Math.max(0, num(store.get("lv:hourValue", 10), 10)) * 10000 / 3600; // copper per second of crafting (money.js "An hour is worth")
+  const hourCopper = 0; // crafting time isn't charged, as on Money making (the player's own math)
   const ctx = { book, makers, items: ITEMS, can: () => true, timeCost: r2 => hourCopper * (r2.t || 0) };
   const env = { faction, sellBook, sales, ctx, share, hourCopper, minSales: num(store.get("mm:minSales", 5), 5) };
 

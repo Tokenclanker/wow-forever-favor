@@ -917,21 +917,9 @@ const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards
   },
   {
     file: "money.html",
-    marker: "id=\"underserved\"",
-    find: "          <div class=\"ctl\">\n            <span class=\"lbl\">Also show</span>",
-    replace: "          <div class=\"ctl\">\n            <span class=\"lbl\">Market</span>\n            <label class=\"chk\"><input id=\"underserved\" type=\"checkbox\"> Only under a day of supply</label>\n          </div>\n          <div class=\"ctl\">\n            <span class=\"lbl\">Also show</span>",
-  },
-  {
-    file: "money.html",
-    marker: "\"Only under a day of supply\" keeps",
-    find: "Markets with fewer units sold than the minimum count as unreliable once there is enough history.</p>",
-    replace: "Markets with fewer units sold than the minimum count as unreliable once there is enough history. \"Only under a day of supply\" keeps markets where what is listed sells within a day, so your 24-hour auctions should sell before they expire.</p>",
-  },
-  {
-    file: "money.html",
-    marker: "<p><b>Only under a day of supply</b>",
+    marker: "<p><b>Markets.</b>",
     find: "    <h3>Patterns, stations and what",
-    replace: "    <p><b>Only under a day of supply</b> (Filters) keeps crafts whose listed units go off the AH within a day at the measured rate (days of supply under 1). An auction lasts at most 24 hours, so in a slower market your listing can expire and cost its deposit before it sells. Crafts you sell to a vendor aren't affected; crafts with no sales measured yet are hidden by it.</p>\n    <h3>Patterns, stations and what",
+    replace: "    <p><b>Markets.</b> <i>Reliable</i> leaves out crafts whose price you can't trust: fewer than 5 sold in the history, a price resting on one listing with nothing sold, or a price up more than 50% (possibly manipulated). <i>Fast sellers only</i> also needs what is listed to go off the AH within a day at the measured rate (days of supply under 1): an auction lasts at most 24 hours, so in a slower market your listing can expire and cost its deposit before it sells. Crafts you sell to a vendor aren't affected; crafts with no sales measured yet are left out by it. Everything hidden is counted under the list, with a link to show it.</p>\n    <h3>Patterns, stations and what",
   },
   {
     // 51. Money making: slow markets. A day's crafts take max(1, days of supply) days to sell (cap 7): lost deposits
@@ -1052,6 +1040,105 @@ const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards
     marker: "the faction-AH rate for a 24-hour auction",
     find: "Assumed to be 15% of the item's vendor sell price per listing (the Classic faction-AH rate for a 12-hour auction).",
     replace: "Assumed to be 60% of the item's vendor sell price per listing: the faction-AH rate for a 24-hour auction (5% for 2 hours, 20% for 8; the Classic formula, which Forever is reported to follow, with a 1-copper minimum since November 17).",
+  },
+  {
+    // 54. Money making refit (2026-12-18): no "An hour is worth" (time isn't charged), no per-craft profit floor or
+    //     "Min units sold" (fixed at 5), one Markets choice in place of the supply and unreliable checkboxes, and a
+    //     link under the list in place of "Unprofitable and filtered crafts".
+    file: "money.html",
+    marker: "<!-- fork: \"An hour is worth\" removed",
+    find: "      <div class=\"ctl ctl-num\"><label for=\"hourval\">An hour is worth (gold)</label><input id=\"hourval\" type=\"number\" min=\"0\" max=\"1000\" step=\"1\" value=\"10\" aria-describedby=\"share-help\"></div>\n",
+    replace: "      <!-- fork: \"An hour is worth\" removed: crafting time is the player's own math -->\n",
+  },
+  {
+    file: "money.html",
+    marker: "against other sellers.</p><!-- fork: no time value -->",
+    find: "against other sellers. An hour: crafting time counts as a cost at this rate, parts you make yourself included; 0 ignores time.</p>",
+    replace: "against other sellers.</p><!-- fork: no time value -->",
+  },
+  {
+    file: "money.html",
+    marker: "<select id=\"markets\">",
+    find: "          <div class=\"ctl ctl-num\"><label for=\"minprofit\">Min profit / craft (silver)</label><input id=\"minprofit\" type=\"number\" min=\"0\" step=\"1\" value=\"1\"></div>\n          <div class=\"ctl ctl-num\"><label for=\"minmargin\">Min margin (%)</label><input id=\"minmargin\" type=\"number\" min=\"0\" step=\"1\" value=\"5\"></div>\n          <div class=\"ctl ctl-num\"><label for=\"minsales\">Min units sold</label><input id=\"minsales\" type=\"number\" min=\"0\" step=\"1\" value=\"5\"></div>\n          <div class=\"ctl\">\n            <span class=\"lbl\">Also show</span>\n            <label class=\"chk\"><input id=\"risky\" type=\"checkbox\"> Unreliable markets</label>\n            <label class=\"chk\"><input id=\"all\" type=\"checkbox\"> Unprofitable and filtered crafts</label>\n          </div>\n        </div>\n        <p class=\"hint\">Markets with fewer units sold than the minimum count as unreliable once there is enough history.</p>\n",
+    replace: "          <div class=\"ctl ctl-num\"><label for=\"minmargin\">Min margin (%)</label><input id=\"minmargin\" type=\"number\" min=\"0\" step=\"1\" value=\"5\"></div>\n          <div class=\"ctl\"><label for=\"markets\">Markets</label><select id=\"markets\"><option value=\"reliable\">Reliable</option><option value=\"fast\">Fast sellers only</option><option value=\"all\">Everything (risky too)</option></select></div>\n          <span hidden><input id=\"minprofit\" type=\"number\" min=\"0\" step=\"1\" value=\"1\"><input id=\"minsales\" type=\"number\"><input id=\"hourval\" type=\"number\"><input id=\"underserved\" type=\"checkbox\"><input id=\"risky\" type=\"checkbox\"><input id=\"all\" type=\"checkbox\"></span><!-- fork: old filter inputs, hidden, so money.js's bindings still find them -->\n        </div>\n        <p class=\"hint\">Margin is profit ÷ material cost, after the AH cut and deposits. Reliable leaves out prices you can't trust (under 5 sold, one listing, or a price spike). Fast sellers only also needs what is listed to sell within a day, so your 24-hour auctions sell before they expire. Hidden crafts are counted under the list, with a link to show them.</p>\n",
+  },
+  {
+    file: "money.html",
+    marker: "title=\"After the AH cut and deposits\">Profit / craft<",
+    find: "<th class=\"num\" title=\"After your crafting time, at what an hour is worth to you\">Profit / craft<",
+    replace: "<th class=\"num\" title=\"After the AH cut and deposits\">Profit / craft<",
+  },
+  {
+    file: "money.html",
+    marker: "title=\"After the AH cut and deposits\">Profit / day<",
+    find: "<th class=\"num\" title=\"After your crafting time, at what an hour is worth to you\">Profit / day<",
+    replace: "<th class=\"num\" title=\"After the AH cut and deposits\">Profit / day<",
+  },
+  {
+    file: "money.html",
+    marker: "− reagent cost.<!-- fork: no time value -->",
+    find: " = sell price × units made − reagent cost − your crafting time × what an hour is worth.",
+    replace: " = sell price × units made − reagent cost.<!-- fork: no time value -->",
+  },
+  {
+    file: "money.html",
+    marker: "A part is crafted instead of bought only when that is cheaper. <!-- fork -->",
+    find: "A part is crafted instead of bought only when that is cheaper with your time counted.",
+    replace: "A part is crafted instead of bought only when that is cheaper. <!-- fork -->",
+  },
+  {
+    file: "money.js",
+    marker: "hourValue: 0, // fork:",
+    find: "  hourValue: Math.max(0, num(store.get(\"lv:hourValue\", 10), 10)), // gold an hour of your time is worth (shared with leveling and writs)\n",
+    replace: "  hourValue: 0, // fork: crafting time isn't charged (the player's own math); the leveling page keeps its own setting\n",
+  },
+  {
+    file: "money.js",
+    marker: "minSales: 5, // fork:",
+    find: "  minSales: num(store.get(\"mm:minSales\", 5), 5),\n",
+    replace: "  minSales: 5, // fork: fixed; \"Reliable markets\" in the Markets choice\n",
+  },
+  {
+    file: "money.js",
+    marker: "if (e.margin * 100 < state.minMargin) { hidden.low++; continue; } // fork",
+    find: "if (e.profit < state.minProfit * 100 || e.margin * 100 < state.minMargin) { hidden.low++; continue; }",
+    replace: "if (e.margin * 100 < state.minMargin) { hidden.low++; continue; } // fork: no per-craft floor; profit per day ranks crafts",
+  },
+  {
+    file: "money.js",
+    marker: "`above ${state.minMargin}% margin`",
+    find: "`above ${state.minProfit}s and ${state.minMargin}%`",
+    replace: "`above ${state.minMargin}% margin`",
+  },
+  {
+    file: "money.js",
+    marker: "below your minimum margin`",
+    find: "below your minimum profit or margin`",
+    replace: "below your minimum margin`",
+  },
+  {
+    file: "money.js",
+    marker: "/* fork: no time value line */",
+    find: "<li class=\"muted\"><span>Worth, at ${state.hourValue}g an hour</span><b>${e.time >= 1 ? \"−\" + gold(e.time) : gold(0)}</b></li>",
+    replace: "${\"\" /* fork: no time value line */}",
+  },
+  {
+    file: "money.js",
+    marker: "data-showall",
+    find: "  $(\"#hidden\").innerHTML = h.length ? `Hidden: ${h.join(\" · \")}.` : \"\";",
+    replace: "  $(\"#hidden\").innerHTML = h.length || state.all ? `${h.length ? `Hidden: ${h.join(\" · \")}. ` : \"\"}<a href=\"#\" data-showall>${state.all ? \"Hide unprofitable and filtered crafts\" : \"Show them\"}</a>` : \"\"; // fork: replaces the \"Also show\" checkbox",
+  },
+  {
+    file: "money.js",
+    marker: "$(\"#markets\").onchange",
+    find: "  $(\"#all\").onchange = e => set(\"all\", e.target.checked);\n",
+    replace: "  $(\"#all\").onchange = e => set(\"all\", e.target.checked);\n  $(\"#markets\").onchange = e => { set(\"risky\", e.target.value === \"all\"); set(\"underserved\", e.target.value === \"fast\"); }; // fork: one Markets choice\n  $(\"#hidden\").onclick = e => { if (!e.target.closest(\"[data-showall]\")) return; e.preventDefault(); set(\"all\", !state.all); };\n",
+  },
+  {
+    file: "money.js",
+    marker: "$(\"#markets\").value = state.risky",
+    find: "$(\"#underserved\").checked = state.underserved;",
+    replace: "$(\"#underserved\").checked = state.underserved; $(\"#markets\").value = state.risky ? \"all\" : state.underserved ? \"fast\" : \"reliable\";",
   },
 ];
 

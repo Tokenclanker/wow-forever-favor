@@ -54,8 +54,8 @@ const state = {
   // the default used to be 10s; an old saved 10 moves to 0 once
   minProfit: (v => (v === 10 && !store.get("mm:minProfitV2", false)) || (v === 0 && !store.get("mm:minProfitV3", false)) ? 1 : v)(num(store.get("mm:minProfit", 1), 1)), // fork: 1s default
   minMargin: num(store.get("mm:minMargin", 5), 5),
-  hourValue: Math.max(0, num(store.get("lv:hourValue", 10), 10)), // gold an hour of your time is worth (shared with leveling and writs)
-  minSales: num(store.get("mm:minSales", 5), 5),
+  hourValue: 0, // fork: crafting time isn't charged (the player's own math); the leveling page keeps its own setting
+  minSales: 5, // fork: fixed; "Reliable markets" in the Markets choice
   // "all" used to be the default; old saved "all" choices move to "buyable" once
   patterns: (v => ["all", "buyable", "trainer"].includes(v) && !(v === "all" && !store.get("mm:patternsV2", false)) ? v : "buyable")(store.get("mm:patterns", "buyable")),
   sort: (v => ["daily", "craft", "margin"].includes(v) ? v : "daily")(store.get("mm:sort", "daily")), // fork: no gold-per-hour sort
@@ -380,7 +380,7 @@ function compute() {
     if (e.skip) { hidden[e.skip]++; continue; }
     if (!state.all) {
       if (e.profit <= 0) { hidden.loss++; continue; }
-      if (e.profit < state.minProfit * 100 || e.margin * 100 < state.minMargin) { hidden.low++; continue; }
+      if (e.margin * 100 < state.minMargin) { hidden.low++; continue; } // fork: no per-craft floor; profit per day ranks crafts
     }
     if (e.risky && !state.risky) { hidden.risky++; continue; }
     if (e.overBudget) { hidden.budget++; continue; } // fork: gold to craft with
@@ -433,7 +433,7 @@ function detail(e, sales) {
   return `<tr class="detail"><td colspan="7" data-fork="7 columns">
     <div class="mm-detail">
       <div><h3>Reagents per craft</h3><ul class="mm-kv">${reag}<li class="tot">Total${e.n > 1 ? ` (bought for ${n0(e.n)} crafts)` : ""}<b>${gold(e.cost)}</b></li>${e.n > 1 ? `<li class="muted"><span>Top listings only</span><b>${gold(e.top.cost)}</b></li>` : ""}</ul>${aucShop(e, ITEMS)}
-        <h3>Time per craft</h3><ul class="mm-kv"><li>${esc(r.name)}<b>${dur(r.t || 0)}</b></li>${partTimes(e)}<li class="tot">Total<b>${dur(e.secs)}</b></li><li class="muted"><span>Worth, at ${state.hourValue}g an hour</span><b>${e.time >= 1 ? "−" + gold(e.time) : gold(0)}</b></li></ul></div>
+        <h3>Time per craft</h3><ul class="mm-kv"><li>${esc(r.name)}<b>${dur(r.t || 0)}</b></li>${partTimes(e)}<li class="tot">Total<b>${dur(e.secs)}</b></li>${"" /* fork: no time value line */}</ul></div>
       <div><h3>Selling${r.qty > 1 ? ` (${r.qty} per craft)` : ""}</h3><ul class="mm-kv">${sell}</ul></div>
       <div><h3>Market</h3><ul class="mm-kv">${market}</ul></div>
     </div>
@@ -463,7 +463,7 @@ function render() {
   const small = rows.find(e => e.profit > 0 && stake(e) <= LOW_STAKE);
   $("#summary").innerHTML = `
     <div class="pick"><span class="eyebrow">Best by ${{ daily: "profit per day", hour: "gold per hour", craft: "profit per craft", margin: "margin" }[state.sort]}</span><b>${best ? (state.sort === "daily" ? pl(best.daily) : state.sort === "hour" ? pl(best.perHour) : state.sort === "craft" ? pl(best.profit) : pct(best.margin)) : "—"}</b><small>${best ? esc(best.r.name) : "nothing profitable with these settings"}</small></div>
-    <div><span class="eyebrow">Profitable crafts</span><b>${profitable}</b><small>${state.all ? "showing all" : `above ${state.minProfit}s and ${state.minMargin}%`}</small></div>
+    <div><span class="eyebrow">Profitable crafts</span><b>${profitable}</b><small>${state.all ? "showing all" : `above ${state.minMargin}% margin`}</small></div>
     ${state.budget > 0 ? `<div><span class="eyebrow">Gold to craft with</span><b>${n0(state.budget)}g</b><small>${best ? `${esc(best.r.name)} uses ${Math.max(1, Math.round(stake(best) / 10000)).toLocaleString("en-GB")}g of it` : "nothing profitable within it"}</small></div>` : ""}<div${state.budget > 0 ? " hidden" : ""}><span class="eyebrow">Best with under 500g tied up</span><b>${small ? (state.sort === "daily" ? pl(small.daily) : state.sort === "craft" ? pl(small.profit) : pct(small.margin)) : "—"}</b><small>${small ? `${esc(small.r.name)} · ${Math.max(1, Math.round(stake(small) / 10000)).toLocaleString("en-GB")}g tied up${small.pat && !small.pat.unknown && small.pat.cost > 0 ? `, pattern ${gold(small.pat.cost, { short: true })}` : ""}` : "nothing profitable with a small stake"}</small></div>`;
   $("#salesnote").innerHTML = !SALES ? `<p class="warn">Sales data could not be loaded, so demand is guessed from listings.</p>`
     : sales.ok ? (sales.hours < 48 ? `<p class="hint">Sales measured over ${Math.round(sales.hours)} h of snapshots — still a short window, treat daily rates as rough.</p>` : "")
@@ -495,7 +495,7 @@ function render() {
   const h = [];
   if (rows.length > SHOW_MAX) h.push(`top ${SHOW_MAX} of ${rows.length} shown`);
   if (hidden.loss) h.push(`${hidden.loss} lose money${state.hourValue ? " or pay less than your time" : ""}`);
-  if (hidden.low) h.push(`${hidden.low} below your minimum profit or margin`);
+  if (hidden.low) h.push(`${hidden.low} below your minimum margin`);
   if (hidden.risky) h.push(`${hidden.risky} unreliable markets`);
   if (hidden.supply) h.push(`${hidden.supply} with a day or more of supply on the AH (or no sales measured yet)`);
   if (hidden.budget) h.push(`${hidden.budget} cost more than your ${n0(state.budget)}g for one craft`);
@@ -507,7 +507,7 @@ function render() {
   if (hidden.faction) h.push(`${hidden.faction} need a pattern only the other faction can buy (none on the AH now)`);
   if (hidden.skill) h.push(`${hidden.skill} above your skill`);
   if (hidden.enchant) h.push(`${hidden.enchant} enchantments (can't be sold)`);
-  $("#hidden").innerHTML = h.length ? `Hidden: ${h.join(" · ")}.` : "";
+  $("#hidden").innerHTML = h.length || state.all ? `${h.length ? `Hidden: ${h.join(" · ")}. ` : ""}<a href="#" data-showall>${state.all ? "Hide unprofitable and filtered crafts" : "Show them"}</a>` : ""; // fork: replaces the "Also show" checkbox
   $("#perf").textContent = `Priced ${rows.length + Object.values(hidden).reduce((a, b) => a + b, 0)} recipes in ${Math.round(performance.now() - t0)} ms. Click a row for the breakdown.${rows.some(e => e.guess) ? " * guessed demand." : ""}`;
 }
 
@@ -659,6 +659,8 @@ function bind() {
   $("#underserved").onchange = e => set("underserved", e.target.checked);
   $("#risky").onchange = e => set("risky", e.target.checked);
   $("#all").onchange = e => set("all", e.target.checked);
+  $("#markets").onchange = e => { set("risky", e.target.value === "all"); set("underserved", e.target.value === "fast"); }; // fork: one Markets choice
+  $("#hidden").onclick = e => { if (!e.target.closest("[data-showall]")) return; e.preventDefault(); set("all", !state.all); };
   $("#fishhours").oninput = e => set("fishHours", Math.max(0.25, Math.min(24, Number(e.target.value) || 2)));
   $("#castsec").oninput = e => set("castSec", Math.max(5, Math.min(40, Number(e.target.value) || FISH_SECONDS)));
   $("#pole").onchange = e => set("pole", Number(e.target.value));
@@ -719,7 +721,7 @@ async function load() {
     $("#budget").value = state.budget || "";
     $("#minprofit").value = state.minProfit; $("#minmargin").value = state.minMargin; $("#hourval").value = state.hourValue; $("#minsales").value = state.minSales;
     $("#patterns").value = state.patterns; $("#sort").value = state.sort; $("#ownmode").value = state.ownMode;
-    $("#neutral").checked = state.neutral; $("#rare").checked = state.rare; $("#risky").checked = state.risky; $("#all").checked = state.all; $("#underserved").checked = state.underserved;
+    $("#neutral").checked = state.neutral; $("#rare").checked = state.rare; $("#risky").checked = state.risky; $("#all").checked = state.all; $("#underserved").checked = state.underserved; $("#markets").value = state.risky ? "all" : state.underserved ? "fast" : "reliable";
     $("#fishhours").value = state.fishHours; $("#castsec").value = state.castSec; $("#pole").value = String(state.pole); $("#level").value = state.level; $("#fishuse").value = state.fishUse; $("#lookup").value = state.lookup;
     paintProfs(); bind(); render();
     setInterval(refresh, REFRESH_MS);
