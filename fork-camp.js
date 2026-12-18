@@ -11,7 +11,8 @@ import { store } from "./common.js";
 const NOT_CAMP_ONLY = new Set(["Anvil", "Cooking Fire", "Forge"]);
 
 export function campGate(rec) {
-  if (!store.get("campOwn", false) || globalThis.document?.getElementById("markets")) return 0; // not on Money making
+  return 0; // the "Only camp stations I can make myself" option was removed (user, 2026-12-18): the author's ⚠ station
+  // warnings cover it. Kept as a no-op so the fork patches that import it stay put; a saved wff:campOwn is ignored.
   let n = 0;
   for (const p of rec.professions) {
     const camp = p.recipes.filter(r => r.cat === "Camping").map(r => [r.name.toLowerCase(), r.learn]);
