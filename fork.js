@@ -1,3 +1,13 @@
+// Cloudflare Web Analytics (cookieless page views; the token is public, it is in every page's source). Only on the
+// live site, so local previews don't count. Every page loads fork.js, so this covers every tab.
+if (location.hostname.endsWith("github.io")) {
+  const s = document.createElement("script");
+  s.type = "module";
+  s.src = "https://static.cloudflareinsights.com/beacon.min.js";
+  s.setAttribute("data-cf-beacon", '{"token": "7c1810e8753346adbe2849866f7908d0"}');
+  document.head.appendChild(s);
+}
+
 // Fork-only add-on (Tokenclanker/wow-forever-favor): after every Wowhead item link, add a small ↗ link to
 // that item's price history on wowauctions.net (NA Normal, for the faction picked in the header).
 // Kept out of the original site's files so the daily sync with upstream (tools/sync-upstream.sh) never
