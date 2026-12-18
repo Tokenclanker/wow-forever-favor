@@ -19,7 +19,9 @@ const state = {
   mode: (v => ["afk", "profit", "quick", "budget"].includes(v) ? v : "afk")(store.get("lv:mode", "afk")),
   sell: (v => ["ah", "vendor", "none"].includes(v) ? v : "ah")(store.get("lv:sell", "ah")),
   wait: (v => [1, 3, 7].includes(v) ? v : 3)(store.get("lv:wait", 3)),
-  mining: store.get("lv:mining", false),
+  // fork: smelting follows the Mining skill set on Money making (its "Mining (smelting)" profession), not a checkbox
+  miningSkill: Number((store.get("mm:profs", {}) || {}).Mining) || 0,
+  mining: (Number((store.get("mm:profs", {}) || {}).Mining) || 0) > 0,
   stationsOff: new Set(store.get("lv:stationsOff", null) ?? [...RARE_STATIONS]),
   excluded: new Set(store.get("lv:excluded", [])),
   // fishing ("Fishing" and "Fishing + Cooking" in the profession list)
@@ -263,7 +265,7 @@ function stationsFor(prof) {
   const end = Math.min(300, state.to, levelCap()), from = state.from;
   const ok = r => allowed(r, false);
   const used = prof.recipes.filter(r => ok(r) && Math.max(r.learn, from) < Math.min(r.grey, end));
-  const helpers = state.mining && prof.name !== "Mining" ? REC.professions.find(p => p.name === "Mining")?.recipes || [] : [];
+  const helpers = state.mining && prof.name !== "Mining" ? REC.professions.find(p => p.name === "Mining")?.recipes.filter(r => r.learn <= (state.miningSkill || 300)) || [] : []; // fork: only bars your Mining skill smelts
   const makers = [...prof.recipes.filter(r => r.learn < end), ...helpers].filter(ok);
   const out = new Set(used.map(r => r.needs).filter(Boolean));
   let level = used;
@@ -528,7 +530,7 @@ function plan(future = null, usage = null, cookWant = null, { mode = state.mode,
   BOOK0 = makeBook(PRICES, state.faction, state.neutral);
   const book = makeBook(PRICES, state.faction, state.neutral);
   const makers = new Map();
-  const helpers = state.mining && prof.name !== "Mining" ? REC.professions.find(p => p.name === "Mining").recipes.map(r => ({ ...r, helper: true })) : [];
+  const helpers = state.mining && prof.name !== "Mining" ? REC.professions.find(p => p.name === "Mining").recipes.filter(r => r.learn <= (state.miningSkill || 300)).map(r => ({ ...r, helper: true })) : []; // fork: only bars your Mining skill smelts
   for (const r of [...prof.recipes, ...helpers]) if (r.item) (makers.get(r.item) || makers.set(r.item, []).get(r.item)).push(r);
   const learned = new Map(); // recipe id -> pattern info (charged once)
   const steps = []; const shopping = new Map(); let total = 0, stuck = null;
@@ -1251,7 +1253,7 @@ function render() {
     </div>`;
   const nextRank = p.capped ? RANKS.find(k => k.cap === p.capped) : null;
   $("#stuck").innerHTML = p.stuck ? `<p class="warn">Stopped at ${p.stuck.s}: the auction house doesn't have enough ${p.stuck.miss.map(id => wh(id, ITEMS[id]?.n || id)).join(", ") || "reagents"} for the remaining recipes. Try ${[
-      ["Blacksmithing", "Engineering"].includes(prof.name) && !state.mining ? '"I can smelt"' : "", state.neutral ? "" : "" /* fork: no Blackwater tip */,
+      ["Blacksmithing", "Engineering"].includes(prof.name) && !state.mining ? 'Mining (smelting) on Money making' : "", state.neutral ? "" : "" /* fork: no Blackwater tip */,
       state.patterns === "all" ? "" : "more recipes (Recipes I can use)", stationsFor(prof).length ? "stations" : ""].filter(Boolean).join(", ") || "another route"} — or farm those yourself.</p>`
     : nextRank ? `<p class="warn">Stops at ${p.capped}: ${nextRank.name} ${esc(prof.name)} ${TRAINERS[prof.name]?.[nextRank.name]?.both?.startsWith("quest") || TRAINERS[prof.name]?.[nextRank.name]?.[state.faction]?.startsWith("quest") ? "is a quest that needs" : "needs"} character level ${rankLevel(prof.name, nextRank)} (you set ${state.level}). Change "Character level" under More options to plan further.</p>` : "";
 

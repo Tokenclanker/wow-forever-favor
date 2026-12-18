@@ -1207,6 +1207,38 @@ const NO_STACK = /Robes|Vests|Gauntlets|Chestguards|Gloves|Boots|Shoes|Legguards
     find: "          <div class=\"ctl\">\n            <span class=\"lbl\">Reagents</span>\n            <label class=\"chk\"><input id=\"neutral\" type=\"checkbox\"> Also buy on Blackwater AH</label>",
     replace: "          <div class=\"ctl\" hidden><!-- fork: Blackwater removed -->\n            <span class=\"lbl\">Reagents</span>\n            <label class=\"chk\"><input id=\"neutral\" type=\"checkbox\"> Also buy on Blackwater AH</label>",
   },
+  {
+    // 58. Leveling: smelting bars follows the Mining skill set on Money making (mm:profs.Mining) instead of the
+    //     "Smelt bars (Mining)" checkbox, and only bars that skill can smelt are used. A link's mine= still applies.
+    file: "leveling.js",
+    marker: "miningSkill: Number((store.get(\"mm:profs\"",
+    find: "  mining: store.get(\"lv:mining\", false),\n",
+    replace: "  // fork: smelting follows the Mining skill set on Money making (its \"Mining (smelting)\" profession), not a checkbox\n  miningSkill: Number((store.get(\"mm:profs\", {}) || {}).Mining) || 0,\n  mining: (Number((store.get(\"mm:profs\", {}) || {}).Mining) || 0) > 0,\n",
+  },
+  {
+    file: "leveling.js",
+    marker: ".filter(r => r.learn <= (state.miningSkill || 300)) || [] : []; // fork",
+    find: "const helpers = state.mining && prof.name !== \"Mining\" ? REC.professions.find(p => p.name === \"Mining\")?.recipes || [] : [];",
+    replace: "const helpers = state.mining && prof.name !== \"Mining\" ? REC.professions.find(p => p.name === \"Mining\")?.recipes.filter(r => r.learn <= (state.miningSkill || 300)) || [] : []; // fork: only bars your Mining skill smelts",
+  },
+  {
+    file: "leveling.js",
+    marker: ".recipes.filter(r => r.learn <= (state.miningSkill || 300)).map(r => ({ ...r, helper: true }))",
+    find: "const helpers = state.mining && prof.name !== \"Mining\" ? REC.professions.find(p => p.name === \"Mining\").recipes.map(r => ({ ...r, helper: true })) : [];",
+    replace: "const helpers = state.mining && prof.name !== \"Mining\" ? REC.professions.find(p => p.name === \"Mining\").recipes.filter(r => r.learn <= (state.miningSkill || 300)).map(r => ({ ...r, helper: true })) : []; // fork: only bars your Mining skill smelts",
+  },
+  {
+    file: "leveling.js",
+    marker: "'Mining (smelting) on Money making'",
+    find: "!state.mining ? '\"I can smelt\"' : \"\"",
+    replace: "!state.mining ? 'Mining (smelting) on Money making' : \"\"",
+  },
+  {
+    file: "index.html",
+    marker: "<div class=\"ctl\" hidden><!-- fork: smelting follows Money making's Mining -->",
+    find: "          <div class=\"ctl\">\n            <span class=\"lbl\">I can also</span>",
+    replace: "          <div class=\"ctl\" hidden><!-- fork: smelting follows Money making's Mining -->\n            <span class=\"lbl\">I can also</span>",
+  },
 ];
 
 let applied = 0, failed = 0;

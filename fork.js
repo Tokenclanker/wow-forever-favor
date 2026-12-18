@@ -117,6 +117,28 @@ if (patternsSel && !document.getElementById("spec")) {
   });
 }
 
+// Leveling: smelting follows the Mining skill set on Money making (fork patch 58). Say so under "Materials you can
+// make" when the profession uses bars, so the choice isn't hidden.
+const makeOwnSel = document.getElementById("makeOwn"), profSel = document.getElementById("prof");
+if (makeOwnSel && profSel) {
+  const BARS = new Set(["Blacksmithing", "Engineering", "Tailoring", "Enchanting", "Alchemy"]);
+  const note = document.createElement("p");
+  note.className = "hint";
+  note.id = "smeltNote";
+  makeOwnSel.closest(".controls").after(note);
+  const paint = () => {
+    let mining = 0;
+    try { mining = Number((JSON.parse(localStorage.getItem("wff:mm:profs") || "{}") || {}).Mining) || 0; } catch {}
+    note.hidden = !BARS.has(profSel.value) || profSel.value === "Mining";
+    note.innerHTML = mining > 0
+      ? `Bars: smelted yourself when that saves gold, up to what Mining ${Math.min(300, mining)} smelts (your skill on <a href="money.html">Money making</a>).`
+      : `Bars: bought. To smelt them, add Mining (smelting) and your skill on <a href="money.html">Money making</a>.`;
+  };
+  paint();
+  profSel.addEventListener("change", () => setTimeout(paint, 0));
+  new MutationObserver(paint).observe(profSel, { childList: true }); // options arrive after the data loads
+}
+
 // Fishing schools (leveling + Money making, next to "Seconds per cast"): on by default. School spots come from
 // data/fishing-schools.json (tools/apply-fishing-fork.mjs); each catch there also costs the walk to the next school,
 // this many seconds shared by the catches one school gives (fork-fish.js). Spawns are random, so it's an estimate.
