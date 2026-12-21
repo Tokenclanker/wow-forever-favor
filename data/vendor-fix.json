@@ -1,9 +1,10 @@
 {
  "_note": "Vendor prices (copper) where Blizzard's WoW Forever item data differs from the original author's data/recipes.json: items = sell price (s), buy = vendor buy price per unit (v). Written by tools/check-vendor.mjs; patched into recipes.json by tools/apply-vendor-fix.mjs.",
- "checked": "2026-12-14T13:31:35.525Z",
+ "checked": "2026-12-21T12:35:14.741Z",
  "items": {
   "4390": 125,
   "247754": 5,
+  "249796": 100,
   "250482": 207,
   "250488": 488,
   "250489": 493,
